@@ -1,6 +1,8 @@
 # Kişisel fotoğraflar, indirilen medya ve analiz çıktıları: asla GitHub'a gitmez
 /data/
 /output/
+/inbox/*
+!/inbox/README.txt
 *.mp4
 *.mov
 

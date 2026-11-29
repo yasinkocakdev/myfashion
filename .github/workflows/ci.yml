@@ -32,3 +32,30 @@ jobs:
 
       - name: Test
         run: dotnet test --solution MyFashion.slnx --no-build -c Release
+
+  docker:
+    # The image testers run with `docker compose up` must build and start.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate compose file
+        run: docker compose config -q
+
+      - name: Build image
+        run: docker build -t myfashion:ci .
+
+      - name: Start container and check the home page answers
+        run: |
+          docker run -d --name myfashion -p 127.0.0.1:5080:8080 myfashion:ci
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:5080/; then echo "app is up"; break; fi
+            sleep 2
+          done
+          curl -fsS -o /dev/null http://localhost:5080/
+          docker exec myfashion sh -c 'id -u && command -v ffmpeg'
+
+      - name: Container logs
+        if: always()
+        run: docker logs myfashion || true
