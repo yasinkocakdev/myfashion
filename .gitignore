@@ -8,8 +8,10 @@
 session-*
 *.session
 
-# Gizli ayarlar
+# Gizli ayarlar (.env.example sahte değerler içerir ve repoda kalır)
 .env
+.env.*
+!.env.example
 *.secrets.json
 appsettings.*.local.json
 
