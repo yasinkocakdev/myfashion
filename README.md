@@ -101,6 +101,21 @@ Uygulama `http://127.0.0.1:5080` adresinde açılır. Testleri çalıştırmak i
 
 İsteğe bağlı: Kendi İşletme/İçerik Üreticisi hesabın varsa post ve reels'leri Instagram'ın resmi API'siyle de çekebilirsin: [docs/instagram-api-kurulum.md](docs/instagram-api-kurulum.md).
 
+### Benim stilim ve Claude Opus (isteğe bağlı)
+
+**Benim stilim** sayfasına kendi kombin fotoğraflarını ekle. Yerel model dolabını çıkarır; bu adımda hiçbir şey internete gitmez.
+
+Daha güçlü bir değerlendirme ve stil rehberi için **Claude Opus 5.5** kullanabilirsin:
+
+1. https://console.anthropic.com/settings/keys adresinden bir API anahtarı al. Kullanım ücretlidir ve Claude aboneliğinden ayrıdır.
+2. Uygulamada **Ayarlar → Claude (Opus) bağlantısı** bölümüne yapıştır ve **Kaydet ve test et**'e bas.
+3. **Benim stilim** sayfasında istersen bir referans hesap seç ve **Opus ile değerlendir**'e bas. Gönder demeden önce kaç fotoğrafın Anthropic'e gideceği yazar.
+
+Ne gider, ne kadar tutar?
+- Yalnızca onayladığında; değerlendirmede en fazla 12 kendi fotoğrafın ve referans hesaptan 6 fotoğraf, stil rehberinde en fazla 12 örnek fotoğraf. Fotoğraflar küçültülür ve konum gibi bilgiler silinir.
+- Bir değerlendirme yaklaşık 5–10 cent tutar; gerçek tutar sonucun üstünde yazar.
+- Anahtar yoksa stil rehberi yerel modelle hazırlanır ve hiçbir şey dışarı gönderilmez.
+
 ### Sorun giderme
 
 | Belirti | Çözüm |
