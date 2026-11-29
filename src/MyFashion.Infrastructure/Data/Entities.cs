@@ -111,4 +111,8 @@ public sealed class GarmentEntity
     public BrandEvidence BrandEvidence { get; set; }
 
     public double Confidence { get; set; }
+
+    public string? Model { get; set; }
+
+    public string? VisibleText { get; set; }
 }

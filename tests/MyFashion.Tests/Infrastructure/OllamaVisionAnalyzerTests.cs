@@ -117,6 +117,14 @@ public sealed class OllamaVisionAnalyzerTests : IDisposable
     }
 
     [Fact]
+    public void Cache_key_includes_the_analysis_version()
+    {
+        var analyzer = new OllamaVisionAnalyzer(new OllamaChatClient(new HttpClient(), new OllamaOptions()), new OllamaOptions());
+
+        Assert.Equal($"qwen3-vl:8b (v{OllamaVisionAnalyzer.AnalysisVersion})", analyzer.ModelName);
+    }
+
+    [Fact]
     public void Remote_ollama_address_is_rejected()
     {
         using var http = new HttpClient();
@@ -134,6 +142,8 @@ public sealed class OllamaVisionAnalyzerTests : IDisposable
         Assert.Contains("outerwear", garment["category"]!["enum"]!.AsArray().Select(n => (string?)n));
         Assert.Contains("navy", garment["color"]!["enum"]!.AsArray().Select(n => (string?)n));
         Assert.Contains("old money", schema["properties"]!["style_tags"]!["items"]!["enum"]!.AsArray().Select(n => (string?)n));
+        Assert.NotNull(garment["model"]);
+        Assert.NotNull(garment["visible_text"]);
     }
 
     private static OllamaVisionAnalyzer CreateAnalyzer(FakeHandler handler, OllamaOptions? options = null)

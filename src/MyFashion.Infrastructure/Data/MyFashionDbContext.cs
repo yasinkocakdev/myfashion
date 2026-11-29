@@ -65,6 +65,8 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
             garment.Property(g => g.Type).HasMaxLength(60);
             garment.Property(g => g.Color).HasMaxLength(30);
             garment.Property(g => g.Brand).HasMaxLength(60);
+            garment.Property(g => g.Model).HasMaxLength(60);
+            garment.Property(g => g.VisibleText).HasMaxLength(60);
             garment.HasOne(g => g.MediaItem).WithMany(m => m.Garments).HasForeignKey(g => g.MediaItemId).OnDelete(DeleteBehavior.Cascade);
             garment.HasIndex(g => g.Brand);
         });
