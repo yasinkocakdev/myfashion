@@ -1,0 +1,24 @@
+# Only what the image build needs; never personal data, secrets or local build output.
+**/bin/
+**/obj/
+.git/
+.github/
+.claude/
+.vs/
+.vscode/
+.idea/
+data/
+output/
+inbox/
+TestResults/
+tests/
+tools/
+docs/
+*.md
+.env
+.env.*
+**/*.db
+**/*.db-*
+**/*.dat
+**/*.mp4
+**/*.mov

@@ -1,0 +1,56 @@
+# One command start: docker compose up
+# Opens on http://localhost:5080 (only reachable from this computer).
+#
+# Services:
+#   app          myfashion web app
+#   ollama       local AI model server (not reachable from outside the compose network)
+#   ollama-pull  downloads the vision model once (about 6 GB), then exits
+#
+# macOS: Docker cannot use the Apple GPU, so the model is very slow inside Docker.
+# Run Ollama natively instead and start only the app:
+#   OLLAMA_BASE_URL=http://host.docker.internal:11434 docker compose up app --no-deps
+
+name: myfashion
+
+services:
+  app:
+    build: .
+    image: myfashion:local
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      Ollama__VisionModel: ${OLLAMA_VISION_MODEL:-qwen3-vl:8b-instruct}
+    volumes:
+      - myfashion-data:/data
+      # Put screenshots and screen recordings in ./inbox/<account>/ and enter /inbox/<account> in the app.
+      - ./inbox:/inbox:ro
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.18
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  ollama-pull:
+    image: ollama/ollama:0.40.18
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_VISION_MODEL:-qwen3-vl:8b-instruct}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  myfashion-data:
+  ollama-models:

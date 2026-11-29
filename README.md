@@ -2,7 +2,7 @@
 
 Kıyafet fotoğraflarından **stil profili** çıkaran, bunu alışveriş listesi ve kombin önerilerine dönüştüren, kendi bilgisayarında çalışan bir C# uygulaması.
 
-> **Durum: Aktif geliştirme.** İlk çalışan sürüm (MVP) `improve/mvp` dalında inşa ediliyor.
+> **Durum: Test sürümü.** Çalışıyor, deneyip [hata bildirebilirsin](#hata-bildirmek).
 
 ## Hangi problemi çözüyor?
 
@@ -37,7 +37,91 @@ Uygulama planı: [docs/superpowers/plans/2026-11-27-myfashion-mvp.md](docs/super
 
 ## Nasıl çalıştırılır?
 
-İlk sürüm hazır olduğunda burada anlatılacak.
+### Yol 1: Docker ile tek komut (önerilen)
+
+Gereken tek şey [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ya da Linux'ta Docker Engine + Compose).
+
+```bash
+git clone https://github.com/yasinkocakdev/myfashion.git
+```
+
+```bash
+cd myfashion
+```
+
+```bash
+docker compose up
+```
+
+Sonra tarayıcıda **http://localhost:5080** adresini aç.
+
+- İlk açılışta görsel model (yaklaşık 6 GB) bir kez indirilir. Hızlı bir bağlantıda 5–10 dakika sürer, sonraki açılışlarda beklemez.
+- Uygulama yalnızca bu bilgisayardan erişilebilir (`127.0.0.1`). Veriler Docker'ın `myfashion-data` biriminde kalır.
+- Durdurmak için `Ctrl+C`, arka planda çalıştırmak için `docker compose up -d`.
+
+**macOS'te hız için:** Docker, Mac'in grafik işlemcisini kullanamadığı için model Docker içinde çok yavaş çalışır. Ollama'yı Mac'e kur ve uygulamayı ona bağla:
+
+```bash
+brew install ollama && brew services start ollama
+```
+
+```bash
+ollama pull qwen3-vl:8b-instruct
+```
+
+```bash
+OLLAMA_BASE_URL=http://host.docker.internal:11434 docker compose up app --no-deps
+```
+
+### Yol 2: .NET ile (geliştirmek isteyenler için)
+
+Gerekenler: [.NET 10 SDK](https://dotnet.microsoft.com/download), `ffmpeg` ve [Ollama](https://ollama.com).
+
+```bash
+brew install ffmpeg ollama && brew services start ollama
+```
+
+```bash
+ollama pull qwen3-vl:8b-instruct
+```
+
+```bash
+dotnet run --project src/MyFashion.Web -- --Ollama:VisionModel=qwen3-vl:8b-instruct
+```
+
+Uygulama `http://127.0.0.1:5080` adresinde açılır. Testleri çalıştırmak için `dotnet test --solution MyFashion.slnx`.
+
+### İlk analiz
+
+1. Bir hesabın paylaşımlarının ekran görüntülerini ve öne çıkan hikâyelerin ekran kayıtlarını bir klasöre koy.
+   - Docker kullanıyorsan: `inbox/<hesap-adı>/` klasörüne koy, uygulamada klasör olarak `/inbox/<hesap-adı>` yaz.
+   - .NET ile çalıştırıyorsan: bilgisayarındaki klasörün tam yolunu yaz.
+2. Ana sayfada hesap adını ve klasörü girip **Analizi başlat**'a bas. İlerleme canlı görünür.
+3. Bitince hesap sayfasında stil profili, marka kartları, kombin formülleri ve **Stil rehberin** çıkar.
+
+İsteğe bağlı: Kendi İşletme/İçerik Üreticisi hesabın varsa post ve reels'leri Instagram'ın resmi API'siyle de çekebilirsin: [docs/instagram-api-kurulum.md](docs/instagram-api-kurulum.md).
+
+### Sorun giderme
+
+| Belirti | Çözüm |
+|---|---|
+| "Ollama çalışmıyor" uyarısı | Docker'da `ollama-pull` bitene kadar bekle. Mac'te `brew services start ollama`. |
+| Analiz çok yavaş | Mac'te Docker yerine Mac'e kurulu Ollama kullan (yukarıda). İlk görsel modeli belleğe yüklediği için hep daha uzun sürer. |
+| "Hiç dosya işlenmedi" | Klasör yolu yanlış ya da klasör boş. Docker'da yol `/inbox/...` ile başlamalı. |
+| 5080 portu dolu | `compose.yaml` içindeki `127.0.0.1:5080:8080` satırında soldaki sayıyı değiştir. |
+
+## Yapılandırma ve gizli bilgiler
+
+- Ayarların hepsi `src/MyFashion.Web/appsettings.json` dosyasındadır ve hiçbiri gizli değildir. Her ayar ortam değişkeniyle değiştirilebilir. Hangi değişkenlerin olduğu, sahte değerlerle, [.env.example](.env.example) dosyasında yazar. Kendi değerlerini `.env` dosyasına yaz; `.env` git'e girmez.
+- **Gizli bilgiler repoya hiç girmez.** Instagram erişim anahtarı uygulamanın Ayarlar sayfasından girilir ve veri klasöründe şifrelenmiş olarak saklanır (`secrets/instagram.dat`, yalnızca senin kullanıcın okuyabilir).
+- Fotoğraflar, veritabanı ve analiz çıktıları da repo dışında, veri klasöründe durur. Varsayılan konum macOS'te `~/Library/Application Support/MyFashion`.
+- Bir test (`SettingsFilesTests`), ayar dosyalarına yanlışlıkla bir anahtar ya da şifre yazılırsa build'i kırmızıya çevirir.
+
+## Hata bildirmek
+
+Bir şey çalışmazsa [yeni bir issue aç](https://github.com/yasinkocakdev/myfashion/issues/new/choose) ve **Hata bildir** formunu doldur. Form; ne olduğunu, nasıl tekrar edileceğini ve uygulamayı nasıl çalıştırdığını sorar.
+Ekran görüntüsü ya da log paylaşırken erişim anahtarlarını ve başkalarının fotoğraflarını gizle.
+Güvenlik açığı bulduysan issue açma, [SECURITY.md](SECURITY.md)'deki gizli bildirim yolunu kullan.
 
 ## Ne öğrendim?
 
