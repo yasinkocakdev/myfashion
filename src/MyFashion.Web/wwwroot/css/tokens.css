@@ -23,6 +23,12 @@
   --color-success: #4ADE80;
   --color-warning: #FBBF24;
 
+  /* Brand price tiers (text contrast on all surfaces: luxury 10.4:1, premium 9.4:1, mid 10.4:1, budget 12.3:1 or higher) */
+  --color-tier-luxury: #E9C46A;
+  --color-tier-premium: #C4B5FD;
+  --color-tier-mid: #7DD3FC;
+  --color-tier-budget: #86EFAC;
+
   /* Type: one family (the system UI font), one mono for paths and numbers */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;

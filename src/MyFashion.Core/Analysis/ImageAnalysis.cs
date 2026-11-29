@@ -49,6 +49,8 @@ public enum BrandEvidence
 /// <param name="Brand">Brand name only when there is visible or caption evidence; otherwise null.</param>
 /// <param name="BrandEvidence">Evidence for <paramref name="Brand"/>.</param>
 /// <param name="Confidence">Model confidence, 0..1.</param>
+/// <param name="Model">Recognizable product model (for example "Air Force 1"), when the model is sure.</param>
+/// <param name="VisibleText">Text printed on the item, exactly as written. Researched later to find unknown brands.</param>
 public sealed record Garment(
     GarmentCategory Category,
     string Type,
@@ -57,7 +59,9 @@ public sealed record Garment(
     GarmentFit Fit,
     string? Brand,
     BrandEvidence BrandEvidence,
-    double Confidence);
+    double Confidence,
+    string? Model = null,
+    string? VisibleText = null);
 
 /// <summary>Everything the model found in one image.</summary>
 public sealed record ImageAnalysis(bool HasOutfit, IReadOnlyList<Garment> Garments, IReadOnlyList<string> StyleTags)

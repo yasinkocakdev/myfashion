@@ -1,6 +1,7 @@
 using Bunit;
 using MyFashion.Core.Analysis;
 using MyFashion.Core.Application;
+using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Profile;
 using MyFashion.Core.Recommendations;
@@ -24,6 +25,16 @@ public sealed class ComponentTests : BunitContext
         ["streetwear"]);
 
     [Fact]
+    public void ProfileReport_shows_brand_research_progress_until_brands_arrive()
+    {
+        IReadOnlyList<AnalyzedImage> images = [Image("Nike")];
+
+        var cut = Render<ProfileReport>(p => p.Add(x => x.Profile, StyleProfileBuilder.Build("hesap", images)).Add(x => x.Images, images));
+
+        Assert.Contains("Markalar araştırılıyor", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ProfileReport_shows_an_empty_state_without_data()
     {
         var cut = Render<ProfileReport>(p => p.Add(x => x.Profile, StyleProfileBuilder.Build("hesap", [])));
@@ -33,17 +44,23 @@ public sealed class ComponentTests : BunitContext
     }
 
     [Fact]
-    public void ProfileReport_shows_turkish_labels_palette_formulas_and_accessible_images()
+    public async Task ProfileReport_shows_turkish_labels_palette_brand_cards_formulas_and_accessible_images()
     {
-        IReadOnlyList<AnalyzedImage> images = [Image("Nike"), Image("Nike")];
+        IReadOnlyList<AnalyzedImage> images = [Image("Nike"), Image("Nike") with { MediaId = 2 }];
+        var profile = StyleProfileBuilder.Build("hesap", images);
+        var brands = await BrandInsightsBuilder.BuildAsync(profile, BrandCatalog.Default, null, 0, Xunit.TestContext.Current.CancellationToken);
         var cut = Render<ProfileReport>(p => p
-            .Add(x => x.Profile, StyleProfileBuilder.Build("hesap", images))
-            .Add(x => x.Images, images));
+            .Add(x => x.Profile, profile)
+            .Add(x => x.Images, images)
+            .Add(x => x.Brands, brands));
 
         Assert.Contains("siyah", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("sokak stili", cut.Markup, StringComparison.Ordinal);
-        Assert.Equal("Nike", cut.Find("table tbody td").TextContent);
+        Assert.Equal("Nike", cut.Find(".brand-card h3").TextContent);
+        Assert.Contains("Orta segment", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal("https://www.nike.com/", cut.Find(".brand-card a.badge--accent").GetAttribute("href"));
         Assert.Contains("siyah üst + denim alt", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(2, cut.FindAll(".formula-card__photos img").Count);
         var img = cut.FindAll("img")[0];
         Assert.Equal("/media/hesap/run-1/0001.jpg", img.GetAttribute("src"));
         Assert.StartsWith("Kıyafetler: siyah hoodie", img.GetAttribute("alt"), StringComparison.Ordinal);
@@ -51,13 +68,16 @@ public sealed class ComponentTests : BunitContext
     }
 
     [Fact]
-    public void ProfileReport_escapes_untrusted_text()
+    public async Task ProfileReport_escapes_untrusted_text()
     {
         const string evil = "<script>alert(1)</script>";
         IReadOnlyList<AnalyzedImage> images = [Image(evil)];
+        var profile = StyleProfileBuilder.Build("hesap", images);
+        var brands = await BrandInsightsBuilder.BuildAsync(profile, BrandCatalog.Default, null, 0, Xunit.TestContext.Current.CancellationToken);
         var cut = Render<ProfileReport>(p => p
-            .Add(x => x.Profile, StyleProfileBuilder.Build("hesap", images))
-            .Add(x => x.Images, images));
+            .Add(x => x.Profile, profile)
+            .Add(x => x.Images, images)
+            .Add(x => x.Brands, brands));
 
         Assert.Empty(cut.FindAll("script"));
         Assert.Contains("&lt;script&gt;", cut.Markup, StringComparison.Ordinal);
@@ -98,6 +118,17 @@ public sealed class ComponentTests : BunitContext
         Assert.Equal("Ollama çalışmıyor", cut.Find("[role=alert]").TextContent);
         Assert.Contains("Başarısız", cut.Markup, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll(".progress"));
+    }
+
+    [Fact]
+    public void JobProgressView_explains_a_run_that_found_no_files()
+    {
+        var job = new AnalysisJob(Guid.NewGuid(), "hesap", "/bos", false, JobStatus.Completed, DateTimeOffset.UtcNow,
+            new RunProgress(1, "Tamamlandı", new RunCounts(0, 0, 0, 0, 0, 0, 0), null), 1);
+
+        var cut = Render<JobProgressView>(p => p.Add(x => x.Job, job));
+
+        Assert.Contains("Hiç dosya işlenmedi", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]

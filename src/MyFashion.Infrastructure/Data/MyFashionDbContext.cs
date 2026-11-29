@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using MyFashion.Infrastructure.Brands;
 
 namespace MyFashion.Infrastructure.Data;
 
@@ -18,6 +19,8 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
     public DbSet<GarmentEntity> Garments => Set<GarmentEntity>();
 
     public DbSet<UserPreferencesEntity> UserPreferences => Set<UserPreferencesEntity>();
+
+    public DbSet<BrandLookupEntity> BrandLookups => Set<BrandLookupEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +65,8 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
             garment.Property(g => g.Type).HasMaxLength(60);
             garment.Property(g => g.Color).HasMaxLength(30);
             garment.Property(g => g.Brand).HasMaxLength(60);
+            garment.Property(g => g.Model).HasMaxLength(60);
+            garment.Property(g => g.VisibleText).HasMaxLength(60);
             garment.HasOne(g => g.MediaItem).WithMany(m => m.Garments).HasForeignKey(g => g.MediaItemId).OnDelete(DeleteBehavior.Cascade);
             garment.HasIndex(g => g.Brand);
         });
@@ -75,6 +80,16 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
             preferences.Property(p => p.Budget).HasMaxLength(100);
             preferences.Property(p => p.Stores).HasMaxLength(200);
             preferences.Property(p => p.Notes).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<BrandLookupEntity>(lookup =>
+        {
+            lookup.HasKey(l => l.Query);
+            lookup.Property(l => l.Query).HasMaxLength(60);
+            lookup.Property(l => l.Name).HasMaxLength(120);
+            lookup.Property(l => l.Description).HasMaxLength(120);
+            lookup.Property(l => l.Website).HasMaxLength(500);
+            lookup.Property(l => l.SourceUrl).HasMaxLength(200);
         });
     }
 }

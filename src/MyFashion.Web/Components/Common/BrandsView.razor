@@ -1,0 +1,131 @@
+@using MyFashion.Core.Brands
+
+<section aria-labelledby="brands-title" class="stack">
+    <div>
+        <h2 id="brands-title">Markalar</h2>
+        <p class="muted small">Logo, yazı ya da açıklamada görülen markalar. Siteler doğrulanmış katalogdan ya da Wikidata'dan gelir; uydurma link yoktur.</p>
+    </div>
+
+    @if (Value.Cards.Count == 0)
+    {
+        <EmptyState Title="Marka bulunamadı" Detail="Görsellerde okunabilir bir logo ya da yazı yoktu. Yakın çekim görseller marka tespitini kolaylaştırır." />
+    }
+    else
+    {
+        <ul class="brand-grid">
+            @foreach (var card in Value.Cards)
+            {
+                <li class="brand-card">
+                    <div class="brand-card__head">
+                        <h3>@card.Name</h3>
+                        <span class="badge">@card.Count kez</span>
+                    </div>
+                    <div class="chips">
+                        @if (card.Tier is { } tier)
+                        {
+                            <span class="badge @TierClass(tier)">@Labels.Tier(tier)</span>
+                        }
+                        <span class="badge">@Labels.Source(card.Source)</span>
+                        @foreach (var style in card.Styles.Take(3))
+                        {
+                            <span class="badge">@Labels.Translate(style)</span>
+                        }
+                    </div>
+                    @if (card.Description is not null)
+                    {
+                        <p class="small" style="margin: var(--space-2) 0 0">@card.Description</p>
+                    }
+                    <p class="muted small" style="margin: var(--space-2) 0 0">
+                        Görüldüğü hâli: @string.Join(", ", card.SeenAs.Take(4)) · @string.Join(", ", card.Evidence.Select(Labels.Evidence))
+                    </p>
+                    <ul class="chips" style="margin-top: var(--space-3)" aria-label="@($"{card.Name} linkleri")">
+                        @if (card.Website is not null)
+                        {
+                            <li><a class="badge badge--accent" href="@card.Website" target="_blank" rel="noopener noreferrer">Resmi site <span class="visually-hidden">(yeni sekmede açılır)</span></a></li>
+                        }
+                        @foreach (var link in card.ShopLinks)
+                        {
+                            <li><a class="badge" href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Store <span class="visually-hidden">(yeni sekmede açılır)</span></a></li>
+                        }
+                        @if (card.InfoSource is not null)
+                        {
+                            <li><a class="badge" href="@card.InfoSource" target="_blank" rel="noopener noreferrer">Kaynak <span class="visually-hidden">(yeni sekmede açılır)</span></a></li>
+                        }
+                    </ul>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Value.Similar.Count > 0)
+    {
+        <div>
+            <h3>Benzer tarzda markalar</h3>
+            <p class="muted small">Bu hesabın giydiği markalara yakın, farklı bütçelerde alternatifler.</p>
+            <ul class="brand-grid brand-grid--compact">
+                @foreach (var similar in Value.Similar)
+                {
+                    <li class="brand-card">
+                        <div class="brand-card__head">
+                            <h4>@similar.Brand.Name</h4>
+                            <span class="badge @TierClass(similar.Brand.Tier)">@Labels.Tier(similar.Brand.Tier)</span>
+                        </div>
+                        <p class="muted small" style="margin: var(--space-1) 0 var(--space-2)">@string.Join(", ", similar.BecauseOf) tarzına yakın</p>
+                        <a class="badge badge--accent" href="@similar.Brand.Website" target="_blank" rel="noopener noreferrer">Resmi site <span class="visually-hidden">(yeni sekmede açılır)</span></a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Models.Count > 0)
+    {
+        <div>
+            <h3>Görülen modeller</h3>
+            <ul class="list">
+                @foreach (var model in Models)
+                {
+                    <li class="bar__label">
+                        <span>@model.Name <span class="muted small">· @model.Count kez</span></span>
+                        <span class="chips">
+                            @foreach (var link in StoreCatalog.BuildLinks(model.Name, [StoreCatalog.GoogleShopping, StoreCatalog.Trendyol]))
+                            {
+                                <a class="badge" href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Store <span class="visually-hidden">(yeni sekmede açılır)</span></a>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Value.Unresolved.Count > 0)
+    {
+        <div>
+            <h3>Kıyafetlerde okunan diğer yazılar</h3>
+            <p class="muted small">Bunlar bir marka olarak bulunamadı; slogan ya da küçük bir etiket olabilir. Tek tıkla araştırabilirsin.</p>
+            <ul class="chips">
+                @foreach (var text in Value.Unresolved)
+                {
+                    <li><a class="badge" href="@text.SearchUrl" target="_blank" rel="noopener noreferrer">“@text.Text” · @text.Count <span class="visually-hidden">(Google'da ara, yeni sekmede açılır)</span></a></li>
+                }
+            </ul>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public BrandInsights Value { get; set; } = BrandInsights.Empty;
+
+    [Parameter]
+    public IReadOnlyList<Share> Models { get; set; } = [];
+
+    private static string TierClass(BrandTier tier) => tier switch
+    {
+        BrandTier.Luxury => "badge--tier-luxury",
+        BrandTier.Premium => "badge--tier-premium",
+        BrandTier.Mid => "badge--tier-mid",
+        _ => "badge--tier-budget",
+    };
+}

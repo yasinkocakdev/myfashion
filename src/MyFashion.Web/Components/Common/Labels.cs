@@ -1,6 +1,7 @@
 using System.Globalization;
 using MyFashion.Core.Analysis;
 using MyFashion.Core.Application;
+using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 
 namespace MyFashion.Web.Components.Common;
@@ -69,6 +70,21 @@ public static class Labels
         BrandEvidence.Text => "yazı",
         BrandEvidence.Caption => "açıklama",
         _ => "-",
+    };
+
+    public static string Tier(BrandTier tier) => tier switch
+    {
+        BrandTier.Luxury => "Lüks",
+        BrandTier.Premium => "Premium",
+        BrandTier.Mid => "Orta segment",
+        _ => "Uygun fiyatlı",
+    };
+
+    public static string Source(BrandSource source) => source switch
+    {
+        BrandSource.Catalog => "Doğrulanmış katalog",
+        BrandSource.Research => "Wikidata'dan",
+        _ => "Tanımlanamadı",
     };
 
     public static string Status(RunStatus status) => status switch

@@ -32,6 +32,19 @@ else
             }
         </section>
 
+        @if (_imageById.Count > 0)
+        {
+            <section aria-labelledby="moodboard-title">
+                <h2 id="moodboard-title">Moodboard</h2>
+                <ul class="moodboard">
+                    @foreach (var image in Images.Where(i => i.PreparedPath is not null).Take(MoodboardSize))
+                    {
+                        <li><img src="@MediaEndpoints.UrlFor(image.PreparedPath!)" alt="@AltText(image)" loading="lazy" decoding="async" /></li>
+                    }
+                </ul>
+            </section>
+        }
+
         <section class="card" aria-labelledby="palette-title">
             <h2 id="palette-title">Renk paleti</h2>
             <div class="palette" role="img" aria-label="@PaletteDescription">
@@ -48,6 +61,41 @@ else
             </ul>
         </section>
 
+        @if (Brands is not null)
+        {
+            <BrandsView Value="Brands" Models="Profile.Models" />
+        }
+        else
+        {
+            <LoadingState Title="Markalar araştırılıyor…" Detail="Bilinmeyen yazılar internette aranıyor; yalnızca yazı gönderilir, fotoğraf gönderilmez." />
+        }
+
+        @if (Profile.Formulas.Count > 0)
+        {
+            <section aria-labelledby="formulas-title">
+                <h2 id="formulas-title">Kombin formülleri</h2>
+                <p class="muted small">Bu hesabın tekrar tekrar kullandığı renk ve parça kombinasyonları, gerçek örnekleriyle.</p>
+                <ul class="formula-grid">
+                    @foreach (var formula in Profile.Formulas)
+                    {
+                        <li class="card formula-card">
+                            <div class="formula-card__photos">
+                                @foreach (var id in formula.ExampleMediaIds)
+                                {
+                                    @if (_imageById.TryGetValue(id, out var example))
+                                    {
+                                        <img src="@MediaEndpoints.UrlFor(example.PreparedPath!)" alt="@AltText(example)" loading="lazy" decoding="async" />
+                                    }
+                                }
+                            </div>
+                            <p style="margin: var(--space-3) 0 0"><strong>@string.Join(" + ", formula.Pieces.Select(Labels.Translate))</strong></p>
+                            <p class="muted small" style="margin: 0">@formula.Count kez görüldü</p>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
         <div class="grid grid--2">
             <section class="card" aria-labelledby="categories-title">
                 <h2 id="categories-title">Ne giyiyor?</h2>
@@ -62,52 +110,9 @@ else
                 </ul>
             </section>
 
-            <section class="card" aria-labelledby="brands-title">
-                <h2 id="brands-title">Markalar</h2>
-                @if (Profile.Brands.Count == 0)
-                {
-                    <p class="muted small">Görünür bir logo, yazı ya da açıklamada geçen marka bulunamadı. Uydurma marka göstermemek için yalnızca kanıtı olanlar listelenir.</p>
-                }
-                else
-                {
-                    <div class="table-wrap">
-                        <table class="table">
-                            <thead><tr><th scope="col">Marka</th><th scope="col">Kanıt</th><th scope="col" class="num">Adet</th></tr></thead>
-                            <tbody>
-                                @foreach (var brand in Profile.Brands)
-                                {
-                                    <tr>
-                                        <td>@brand.Brand</td>
-                                        <td>@string.Join(", ", brand.Evidence.Select(Labels.Evidence))</td>
-                                        <td class="num">@brand.Count</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-            </section>
-
             <section class="card" aria-labelledby="signature-title">
                 <h2 id="signature-title">İmza parçalar</h2>
                 <ShareBars Items="Profile.SignaturePieces" EmptyText="Birden fazla kez görülen bir parça yok." />
-            </section>
-
-            <section class="card" aria-labelledby="formulas-title">
-                <h2 id="formulas-title">Kombin formülleri</h2>
-                @if (Profile.Formulas.Count == 0)
-                {
-                    <p class="muted small">Tekrar eden bir kombin bulunamadı. Daha fazla görsel analiz edildikçe ortaya çıkar.</p>
-                }
-                else
-                {
-                    <ul class="list">
-                        @foreach (var formula in Profile.Formulas)
-                        {
-                            <li>@string.Join(" + ", formula.Pieces.Select(Labels.Translate)) <span class="badge">@formula.Count kez</span></li>
-                        }
-                    </ul>
-                }
             </section>
 
             <section class="card" aria-labelledby="fit-title">
@@ -120,31 +125,13 @@ else
                 <ShareBars Items="Profile.Patterns" />
             </section>
         </div>
-
-        @if (Images.Count > 0)
-        {
-            <section class="card" aria-labelledby="gallery-title">
-                <h2 id="gallery-title">Analiz edilen görseller</h2>
-                <p class="muted small">En fazla @MaxImages görsel gösteriliyor.</p>
-                <ul class="gallery">
-                    @foreach (var image in Images.Where(i => i.PreparedPath is not null).Take(MaxImages))
-                    {
-                        var pieces = string.Join(", ", image.Garments.Select(g => $"{Labels.Translate(g.Color)} {g.Type}"));
-                        <li>
-                            <figure>
-                                <img src="@MediaEndpoints.UrlFor(image.PreparedPath!)" alt="Kıyafetler: @pieces" loading="lazy" decoding="async" />
-                                <figcaption>@Labels.Kind(image.Kind) · @pieces</figcaption>
-                            </figure>
-                        </li>
-                    }
-                </ul>
-            </section>
-        }
     </div>
 }
 
 @code {
-    private const int MaxImages = 24;
+    private const int MoodboardSize = 12;
+
+    private Dictionary<int, AnalyzedImage> _imageById = [];
 
     [Parameter, EditorRequired]
     public StyleProfile Profile { get; set; } = default!;
@@ -152,8 +139,18 @@ else
     [Parameter]
     public IReadOnlyList<AnalyzedImage> Images { get; set; } = [];
 
+    /// <summary>Null while brand research is still running.</summary>
+    [Parameter]
+    public BrandInsights? Brands { get; set; }
+
+    protected override void OnParametersSet() =>
+        _imageById = Images.Where(i => i.PreparedPath is not null).DistinctBy(i => i.MediaId).ToDictionary(i => i.MediaId);
+
     private string PaletteDescription =>
         "Renk paleti: " + string.Join(", ", Profile.Palette.Take(6).Select(c => $"{Labels.Translate(c.Color)} yüzde {c.Percent.ToString("0", CultureInfo.InvariantCulture)}"));
+
+    private static string AltText(AnalyzedImage image) =>
+        "Kıyafetler: " + string.Join(", ", image.Garments.Select(g => $"{Labels.Translate(g.Color)} {g.Type}"));
 
     private static string Flex(double percent) => Math.Max(percent, 0.5).ToString("0.#", CultureInfo.InvariantCulture);
 }

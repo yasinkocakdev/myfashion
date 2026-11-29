@@ -74,6 +74,8 @@ public sealed class EfAnalysisStore(IDbContextFactory<MyFashionDbContext> contex
                     Brand = g.Brand,
                     BrandEvidence = g.BrandEvidence,
                     Confidence = g.Confidence,
+                    Model = g.Model,
+                    VisibleText = g.VisibleText,
                 });
             }
 
@@ -117,7 +119,7 @@ internal static class Mapping
     {
         var garments = item.Garments
             .OrderBy(g => g.Id)
-            .Select(g => new Garment(g.Category, g.Type, g.Color, g.Pattern, g.Fit, g.Brand, g.BrandEvidence, g.Confidence))
+            .Select(g => new Garment(g.Category, g.Type, g.Color, g.Pattern, g.Fit, g.Brand, g.BrandEvidence, g.Confidence, g.Model, g.VisibleText))
             .ToList();
         var tags = item.StyleTags.Split(',', StringSplitOptions.RemoveEmptyEntries);
         return item.Status == MediaStatus.NoOutfit ? ImageAnalysis.Empty : new ImageAnalysis(true, garments, tags);
