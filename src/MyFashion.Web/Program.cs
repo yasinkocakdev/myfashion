@@ -5,6 +5,7 @@ using MyFashion.Core.Application;
 using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Recommendations;
+using MyFashion.Core.Wardrobe;
 using MyFashion.Infrastructure.Brands;
 using MyFashion.Infrastructure.Claude;
 using MyFashion.Infrastructure.Data;
@@ -27,6 +28,7 @@ builder.Services.AddDbContextFactory<MyFashionDbContext>(options => options.UseS
 builder.Services.AddSingleton<IAnalysisStore, EfAnalysisStore>();
 builder.Services.AddSingleton<IAnalysisReader, EfAnalysisReader>();
 builder.Services.AddSingleton<IPreferencesStore, EfPreferencesStore>();
+builder.Services.AddSingleton<IWardrobeStore, EfWardrobeStore>();
 
 // Media tools (ffmpeg)
 var mediaOptions = builder.Configuration.GetSection("Media").Get<MediaToolkitOptions>() ?? new MediaToolkitOptions();
@@ -79,6 +81,11 @@ builder.Services.AddScoped<IBrandResearcher>(sp => new CachedBrandResearcher(
 // Application services
 builder.Services.AddSingleton(new AnalysisRunnerOptions(paths.DataRoot));
 builder.Services.AddTransient<AnalysisRunner>();
+builder.Services.AddTransient(sp => new WardrobeImporter(
+    sp.GetRequiredService<IMediaToolkit>(),
+    sp.GetRequiredService<IVisionAnalyzer>(),
+    sp.GetRequiredService<IWardrobeStore>(),
+    paths.DataRoot));
 builder.Services.AddSingleton<AnalysisJobService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AnalysisJobService>());
 builder.Services.AddSingleton<RecommendationService>();

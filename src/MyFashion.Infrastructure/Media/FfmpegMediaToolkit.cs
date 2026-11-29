@@ -88,7 +88,7 @@ public sealed class FfmpegMediaToolkit(IProcessRunner runner, MediaToolkitOption
                 [
                     "-i", source,
                     "-filter_complex", $"[0:v]{Scale},split=2[jpg][h];[h]{HashBranch}[gray]",
-                    "-map", "[jpg]", "-frames:v", "1", "-q:v", "3", outputPath,
+                    "-map", "[jpg]", "-map_metadata", "-1", "-frames:v", "1", "-q:v", "3", outputPath,
                     "-map", "[gray]", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1",
                 ],
                 cancellationToken).ConfigureAwait(false);

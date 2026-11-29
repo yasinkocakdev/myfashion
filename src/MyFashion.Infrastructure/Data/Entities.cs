@@ -116,3 +116,36 @@ public sealed class GarmentEntity
 
     public string? VisibleText { get; set; }
 }
+
+/// <summary>One of the user's own photos (re-encoded JPEG; the original upload is not kept).</summary>
+public sealed class WardrobePhotoEntity
+{
+    public int Id { get; set; }
+
+    public string Sha256 { get; set; } = string.Empty;
+
+    public string ImagePath { get; set; } = string.Empty;
+
+    public DateTime UploadedAtUtc { get; set; }
+
+    /// <summary>The local model's analysis as JSON, or null when it failed.</summary>
+    public string? AnalysisJson { get; set; }
+}
+
+/// <summary>A saved Claude review of the user's own outfits.</summary>
+public sealed class StyleReviewEntity
+{
+    public int Id { get; set; }
+
+    public DateTime CreatedAtUtc { get; set; }
+
+    public string? ReferenceAccount { get; set; }
+
+    public string Model { get; set; } = string.Empty;
+
+    public long InputTokens { get; set; }
+
+    public long OutputTokens { get; set; }
+
+    public string ResultJson { get; set; } = string.Empty;
+}
