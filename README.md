@@ -37,7 +37,20 @@ Uygulama planı: [docs/superpowers/plans/2026-11-27-myfashion-mvp.md](docs/super
 
 ## Nasıl çalıştırılır?
 
-İlk sürüm hazır olduğunda burada anlatılacak.
+Ayrıntılı, adım adım kurulum rehberi hazırlanıyor. Kısaca: .NET 10 SDK, `ffmpeg` ve Ollama kurulu olmalı, sonra:
+
+```bash
+dotnet run --project src/MyFashion.Web
+```
+
+Uygulama `http://127.0.0.1:5080` adresinde açılır ve yalnızca bu bilgisayardan erişilebilir.
+
+## Yapılandırma ve gizli bilgiler
+
+- Ayarların hepsi `src/MyFashion.Web/appsettings.json` dosyasındadır ve hiçbiri gizli değildir. Her ayar ortam değişkeniyle değiştirilebilir. Hangi değişkenlerin olduğu, sahte değerlerle, [.env.example](.env.example) dosyasında yazar. Kendi değerlerini `.env` dosyasına yaz; `.env` git'e girmez.
+- **Gizli bilgiler repoya hiç girmez.** Instagram erişim anahtarı uygulamanın Ayarlar sayfasından girilir ve veri klasöründe şifrelenmiş olarak saklanır (`secrets/instagram.dat`, yalnızca senin kullanıcın okuyabilir).
+- Fotoğraflar, veritabanı ve analiz çıktıları da repo dışında, veri klasöründe durur. Varsayılan konum macOS'te `~/Library/Application Support/MyFashion`.
+- Bir test (`SettingsFilesTests`), ayar dosyalarına yanlışlıkla bir anahtar ya da şifre yazılırsa build'i kırmızıya çevirir.
 
 ## Ne öğrendim?
 
