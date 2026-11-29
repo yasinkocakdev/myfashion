@@ -1,3 +1,8 @@
+@if (Value.GeneratedBy is not null)
+{
+    <p class="muted small">Hazırlayan: <span class="mono">@Value.GeneratedBy</span></p>
+}
+
 @if (Value.StyleRules.Count > 0)
 {
     <section class="card rules-card" aria-labelledby="rules-title" style="margin-bottom: var(--space-5)">

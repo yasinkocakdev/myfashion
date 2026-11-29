@@ -2,6 +2,8 @@
 @inject RecommendationService Recommendations
 @inject IAnalysisReader Reader
 @inject IPreferencesStore Preferences
+@inject MyFashion.Infrastructure.Claude.IClaudeKeyProvider ClaudeKeys
+@inject MyFashion.Infrastructure.Claude.ClaudeRecommendationGenerator ClaudeGuide
 
 <PageTitle>@Username · myfashion</PageTitle>
 
@@ -35,9 +37,23 @@ else
                 </div>
                 <p class="muted small">Stil kuralları, marka önerili alışveriş listesi ve kombinler. Amaç kopyalamak değil, bu kalitede kendi tarzını kurmak. Öneriler <a href="settings">ayarlardaki</a> bilgilerine (bütçe, beden) göre hazırlanır.</p>
 
+                @if (!_generating)
+                {
+                    <p class="small" role="note">
+                        @if (_usesClaude)
+                        {
+                            <span class="badge badge--accent">Claude Opus</span> @($"Oluştururken bu hesaptan {_samplePhotos} örnek fotoğraf küçültülmüş olarak Anthropic'e gönderilir.")
+                        }
+                        else
+                        {
+                            <span class="badge">Yerel model</span> <span class="muted">Fotoğraflar bilgisayarından çıkmaz. Claude Opus için <a href="settings">Ayarlar</a>'dan anahtar ekleyebilirsin.</span>
+                        }
+                    </p>
+                }
+
                 @if (_generating)
                 {
-                    <LoadingState Title="Öneriler hazırlanıyor…" Detail="Yerel model çalışıyor, bu 10-60 saniye sürebilir." />
+                    <LoadingState Title="Öneriler hazırlanıyor…" Detail="@(_usesClaude ? "Claude Opus düşünüyor, bu 30-90 saniye sürebilir." : "Yerel model çalışıyor, bu 10-60 saniye sürebilir.")" />
                 }
                 else if (_recommendationError is not null)
                 {
@@ -101,6 +117,8 @@ else
     private IReadOnlyList<RunInfo> _runs = [];
     private Recommendations? _recommendations;
     private BrandInsights? _brands;
+    private bool _usesClaude;
+    private int _samplePhotos;
     private string? _error;
     private string? _recommendationError;
     private bool _generating;
@@ -123,6 +141,8 @@ else
             _brands = await Recommendations.GetBrandInsightsAsync(_profile, CancellationToken.None);
             var prefs = await Preferences.GetAsync(CancellationToken.None);
             _recommendations = Recommendations.GetCached(_profile, _brands, prefs);
+            _usesClaude = await ClaudeKeys.GetKeyAsync(CancellationToken.None) is not null;
+            _samplePhotos = _usesClaude ? await ClaudeGuide.SamplePhotoCountAsync(Username, CancellationToken.None) : 0;
         }
         catch (Exception ex) when (ex is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         {

@@ -39,7 +39,9 @@ var ollamaOptions = builder.Configuration.GetSection("Ollama").Get<OllamaOptions
 builder.Services.AddSingleton(ollamaOptions);
 builder.Services.AddHttpClient<OllamaChatClient>(http => http.Timeout = Timeout.InfiniteTimeSpan);
 builder.Services.AddTransient<IVisionAnalyzer, OllamaVisionAnalyzer>();
-builder.Services.AddTransient<IRecommendationGenerator, OllamaRecommendationGenerator>();
+builder.Services.AddTransient<OllamaRecommendationGenerator>();
+builder.Services.AddTransient<ClaudeRecommendationGenerator>();
+builder.Services.AddTransient<IRecommendationGenerator, SwitchingRecommendationGenerator>();
 
 // Official Instagram API (optional). The token is encrypted at rest with Data Protection.
 builder.Services.AddDataProtection()
