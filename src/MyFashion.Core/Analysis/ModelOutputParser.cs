@@ -105,7 +105,9 @@ public static class ModelOutputParser
             ParseEnum(GetString(item, "fit"), GarmentFit.Unknown),
             brand,
             evidence,
-            confidence);
+            confidence,
+            CleanBrand(GetString(item, "model")),
+            CleanBrand(GetString(item, "visible_text")));
     }
 
     private static string? GetString(JsonElement item, string name)

@@ -100,6 +100,26 @@ public sealed class ModelOutputParserTests
     }
 
     [Fact]
+    public void Model_and_visible_text_are_kept_cleaned_and_placeholders_dropped()
+    {
+        const string json = """
+            { "has_outfit": true, "style_tags": [], "garments": [
+              { "category": "footwear", "type": "sneakers", "color": "white", "pattern": "solid", "fit": "regular",
+                "brand": "Nike", "brand_evidence": "logo", "model": " Air Force 1\n", "visible_text": "NIKE AIR", "confidence": 0.9 },
+              { "category": "top", "type": "tee", "color": "black", "pattern": "graphic", "fit": "regular",
+                "brand": "", "brand_evidence": "none", "model": "unknown", "visible_text": "S BENJAMINS", "confidence": 0.8 }
+            ] }
+            """;
+
+        var result = ModelOutputParser.Parse(json);
+
+        Assert.Equal("Air Force 1", result.Garments[0].Model);
+        Assert.Equal("NIKE AIR", result.Garments[0].VisibleText);
+        Assert.Null(result.Garments[1].Model);
+        Assert.Equal("S BENJAMINS", result.Garments[1].VisibleText);
+    }
+
+    [Fact]
     public void No_outfit_means_no_garments()
     {
         const string json = """

@@ -108,6 +108,10 @@ namespace MyFashion.Infrastructure.Data.Migrations
                     b.Property<int>("MediaItemId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Model")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Pattern")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -115,6 +119,10 @@ namespace MyFashion.Infrastructure.Data.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VisibleText")
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
