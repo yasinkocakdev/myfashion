@@ -12,6 +12,9 @@ public static class StyleProfileBuilder
     private const int TopTypesPerCategory = 5;
     private const int MaxSignaturePieces = 10;
     private const int MaxFormulas = 8;
+    private const int MaxFormulaExamples = 4;
+    private const int MaxModels = 10;
+    private const int MaxPrintedTexts = 15;
 
     // Pieces that define an outfit's silhouette; accessories and bags are left out of formulas.
     private static readonly GarmentCategory[] FormulaCategories =
@@ -39,7 +42,9 @@ public static class StyleProfileBuilder
             Shares(garments.Where(g => g.Fit != GarmentFit.Unknown).Select(g => Lower(g.Fit))),
             Shares(withOutfit.SelectMany(i => i.StyleTags.Distinct()), total: withOutfit.Count),
             SignaturePieces(garments),
-            Formulas(withOutfit));
+            Formulas(withOutfit),
+            Models(garments),
+            PrintedTexts(garments));
     }
 
     private static List<ColorShare> Palette(List<Garment> garments) =>
@@ -75,23 +80,45 @@ public static class StyleProfileBuilder
 
     private static List<OutfitFormula> Formulas(List<AnalyzedImage> images)
     {
-        var keys = images
-            .Select(image => FormulaCategories
+        var keyed = images
+            .Select(image => (Image: image, Pieces: FormulaCategories
                 .Select(category => image.Garments.FirstOrDefault(g => g.Category == category))
                 .OfType<Garment>()
                 .Select(g => $"{g.Color} {Lower(g.Category)}")
-                .ToList())
-            .Where(pieces => pieces.Count >= 2)
-            .Select(pieces => string.Join(" + ", pieces));
+                .ToList()))
+            .Where(x => x.Pieces.Count >= 2)
+            .Select(x => (x.Image, Key: string.Join(" + ", x.Pieces)));
 
-        return [.. keys
-            .GroupBy(k => k, StringComparer.Ordinal)
+        return [.. keyed
+            .GroupBy(x => x.Key, StringComparer.Ordinal)
             .Where(g => g.Count() >= 2)
             .OrderByDescending(g => g.Count())
             .ThenBy(g => g.Key, StringComparer.Ordinal)
             .Take(MaxFormulas)
-            .Select(g => new OutfitFormula(g.Key.Split(" + "), g.Count()))];
+            .Select(g => new OutfitFormula(
+                g.Key.Split(" + "),
+                g.Count(),
+                [.. g.Where(x => x.Image.PreparedPath is not null).Select(x => x.Image.MediaId).Take(MaxFormulaExamples)]))];
     }
+
+    /// <summary>"Nike Air Force 1" style names: brand plus model when both are known (without repeating the brand).</summary>
+    private static List<Share> Models(List<Garment> garments) =>
+        [.. Shares(garments
+            .Where(g => g.Model is not null)
+            .Select(g => g.Brand is not null && !g.Model!.StartsWith(g.Brand, StringComparison.OrdinalIgnoreCase)
+                ? $"{g.Brand} {g.Model}"
+                : g.Model!))
+            .Take(MaxModels)];
+
+    /// <summary>Text printed on clothing, grouped case-insensitively; researched later to identify brands.</summary>
+    private static List<Share> PrintedTexts(List<Garment> garments) =>
+        [.. garments
+            .Where(g => g.VisibleText is not null)
+            .GroupBy(g => g.VisibleText!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new Share(g.First().VisibleText!.Trim(), g.Count(), Percent(g.Count(), garments.Count)))
+            .OrderByDescending(s => s.Count)
+            .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(MaxPrintedTexts)];
 
     private static List<Share> Shares(IEnumerable<string> values, int? total = null)
     {
