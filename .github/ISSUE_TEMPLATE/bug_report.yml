@@ -1,0 +1,62 @@
+name: Hata bildir
+description: Bir şey çalışmıyor ya da beklediğin gibi davranmıyor.
+title: "[Hata] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bildirdiğin için teşekkürler. Kısa ve net olması yeterli.
+        **Paylaşma:** erişim anahtarı (token), şifre, başkasının fotoğrafı ya da kişisel bilgi. Ekran görüntüsünde bunlar görünüyorsa önce kapat.
+        Güvenlik açığı bulduysan buraya değil, [SECURITY.md](../blob/main/SECURITY.md) dosyasındaki yolla bildir.
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu?
+      description: Gördüğün hata mesajı ya da yanlış davranış.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Nasıl tekrar edilir?
+      placeholder: |
+        1. Ana sayfada hesap adına ... yazdım
+        2. "Analizi başlat"a bastım
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ne olmasını bekliyordun?
+    validations:
+      required: true
+  - type: dropdown
+    id: run
+    attributes:
+      label: Nasıl çalıştırıyorsun?
+      options:
+        - docker compose
+        - dotnet run
+        - Diğer
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: İşletim sistemi ve tarayıcı
+      placeholder: macOS 26, Safari 26
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sürüm
+      description: "`git log -1 --format=%h` çıktısı ya da indirdiğin tarih."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log ya da ekran görüntüsü (isteğe bağlı)
+      description: Terminaldeki hata satırlarını yapıştır. Anahtar ve kişisel bilgileri silmeyi unutma.
+      render: text

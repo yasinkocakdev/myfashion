@@ -1,0 +1,18 @@
+name: Öneri
+description: Yeni bir özellik ya da iyileştirme fikri.
+title: "[Öneri] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hangi sorunu çözüyor?
+      placeholder: "Şunu yapmak istediğimde ... zorlanıyorum."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Önerin
+    validations:
+      required: true
