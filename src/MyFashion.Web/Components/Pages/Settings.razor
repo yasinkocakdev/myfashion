@@ -3,6 +3,8 @@
 @inject IPreferencesStore Preferences
 @inject InstagramCredentialStore Credentials
 @inject InstagramGraphClient Graph
+@inject ClaudeKeyStore ClaudeKeys
+@inject MyFashion.Infrastructure.Claude.IClaudeMessageSender Claude
 
 <PageTitle>Ayarlar · myfashion</PageTitle>
 
@@ -109,9 +111,62 @@ else
             </div>
         </form>
     </section>
+
+    <section class="card" aria-labelledby="claude-title" style="margin-top: var(--space-5)">
+        <h2 id="claude-title">Claude (Opus) bağlantısı <span class="badge">isteğe bağlı</span></h2>
+        <p class="muted small">
+            Anahtar girersen stil rehberini ve kendi kombin değerlendirmeni Claude Opus 5.5 hazırlar; yoksa bilgisayarındaki yerel model kullanılır.
+            Fotoğraflar yalnızca sen onayladığında ve küçültülmüş olarak Anthropic'e gönderilir.
+            Anahtarı <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">console.anthropic.com<span class="visually-hidden"> (yeni sekmede açılır)</span></a> adresinden alabilirsin; kullanım ücretlidir (bir değerlendirme yaklaşık 5–10 cent).
+            Anahtar bu bilgisayarda şifreli saklanır ve bir daha gösterilmez.
+        </p>
+        <p>
+            Durum:
+            @switch (_claudeSource)
+            {
+                case ClaudeKeySource.Stored:
+                    <span class="badge badge--success">Bağlı</span>
+                    break;
+                case ClaudeKeySource.Environment:
+                    <span class="badge badge--success">Bağlı · ortam değişkeninden</span>
+                    break;
+                default:
+                    <span class="badge">Bağlı değil</span>
+                    break;
+            }
+        </p>
+        <form @onsubmit="SaveClaudeAsync">
+            <div class="field">
+                <label for="claude-key">API anahtarı</label>
+                <input id="claude-key" type="password" autocomplete="off" spellcheck="false" class="mono" @bind="_claudeKey" maxlength="500" placeholder="sk-ant-…" />
+            </div>
+            <div class="actions">
+                <button type="submit" class="button button--primary" disabled="@_claudeBusy">Kaydet ve test et</button>
+                @if (_claudeSource == ClaudeKeySource.Stored)
+                {
+                    <button type="button" class="button button--danger" @onclick="DisconnectClaudeAsync">Bağlantıyı kaldır</button>
+                }
+            </div>
+            <div role="status" aria-live="polite">
+                @if (_claudeBusy)
+                {
+                    <p class="muted small" style="margin-top: var(--space-3)">Anahtar test ediliyor…</p>
+                }
+                else if (_claudeMessage is not null)
+                {
+                    <p class="notice @(_claudeOk ? "notice--success" : "notice--error")" style="margin-top: var(--space-4)">@_claudeMessage</p>
+                }
+            </div>
+        </form>
+    </section>
 }
 
 @code {
+    private ClaudeKeySource _claudeSource;
+    private string? _claudeKey;
+    private string? _claudeMessage;
+    private bool _claudeOk;
+    private bool _claudeBusy;
     private Model? _model;
     private bool _saved;
     private string? _connectedId;
@@ -124,6 +179,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         _connectedId = await Credentials.GetConnectedUserIdAsync(CancellationToken.None);
+        _claudeSource = await ClaudeKeys.GetSourceAsync(CancellationToken.None);
         _igUserId = _connectedId;
         var prefs = await Preferences.GetAsync(CancellationToken.None);
         _model = new Model { Gender = prefs.Gender, Sizes = prefs.Sizes, Budget = prefs.Budget, Notes = prefs.Notes, Stores = [.. prefs.Stores] };
@@ -183,6 +239,47 @@ else
     {
         Credentials.Clear();
         (_connectedId, _igOk, _igMessage) = (null, true, "Bağlantı kaldırıldı.");
+    }
+
+    private async Task SaveClaudeAsync()
+    {
+        _claudeMessage = null;
+        var key = _claudeKey?.Trim() ?? string.Empty;
+        if (key.Length == 0)
+        {
+            (_claudeOk, _claudeMessage) = (false, "Anahtar gerekli.");
+            return;
+        }
+
+        _claudeBusy = true;
+        try
+        {
+            if (!await Claude.CheckKeyAsync(key, CancellationToken.None))
+            {
+                (_claudeOk, _claudeMessage) = (false, MyFashion.Infrastructure.Claude.ClaudeException.MessageFor(MyFashion.Infrastructure.Claude.ClaudeFailure.InvalidKey));
+                return;
+            }
+
+            await ClaudeKeys.SaveAsync(key, CancellationToken.None);
+            _claudeSource = ClaudeKeySource.Stored;
+            (_claudeOk, _claudeMessage) = (true, "Bağlandı. Stil rehberi ve değerlendirmeler artık Claude Opus ile hazırlanır.");
+        }
+        catch (MyFashion.Infrastructure.Claude.ClaudeException ex)
+        {
+            (_claudeOk, _claudeMessage) = (false, ex.Message);
+        }
+        finally
+        {
+            _claudeKey = null;
+            _claudeBusy = false;
+        }
+    }
+
+    private async Task DisconnectClaudeAsync()
+    {
+        ClaudeKeys.Clear();
+        _claudeSource = await ClaudeKeys.GetSourceAsync(CancellationToken.None);
+        (_claudeOk, _claudeMessage) = (true, "Bağlantı kaldırıldı.");
     }
 
     private sealed class Model

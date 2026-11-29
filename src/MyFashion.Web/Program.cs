@@ -6,6 +6,7 @@ using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Recommendations;
 using MyFashion.Infrastructure.Brands;
+using MyFashion.Infrastructure.Claude;
 using MyFashion.Infrastructure.Data;
 using MyFashion.Infrastructure.Instagram;
 using MyFashion.Infrastructure.Media;
@@ -48,6 +49,17 @@ builder.Services.AddSingleton<InstagramCredentialStore>();
 var instagramOptions = builder.Configuration.GetSection("Instagram").Get<InstagramApiOptions>() ?? new InstagramApiOptions();
 builder.Services.AddSingleton(instagramOptions);
 builder.Services.AddHttpClient<InstagramGraphClient>(http => http.Timeout = Timeout.InfiniteTimeSpan);
+
+// Claude Opus (optional). The key is encrypted at rest; without one the app uses the local model.
+var claudeOptions = builder.Configuration.GetSection("Claude").Get<ClaudeOptions>() ?? new ClaudeOptions();
+builder.Services.AddSingleton(claudeOptions);
+builder.Services.AddSingleton(sp => new ClaudeKeyStore(sp.GetRequiredService<IDataProtectionProvider>(), paths));
+builder.Services.AddSingleton<IClaudeKeyProvider>(sp => sp.GetRequiredService<ClaudeKeyStore>());
+builder.Services.AddHttpClient(nameof(AnthropicMessageSender), http => http.Timeout = TimeSpan.FromMinutes(10));
+builder.Services.AddTransient<IClaudeMessageSender>(sp => new AnthropicMessageSender(
+    sp.GetRequiredService<IClaudeKeyProvider>(),
+    claudeOptions,
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(AnthropicMessageSender))));
 
 // Media downloads: no automatic redirects, so a CDN URL cannot bounce the request to another host (SSRF).
 builder.Services.AddHttpClient(AnalysisJobService.InstagramCdn, http => http.Timeout = TimeSpan.FromMinutes(2))
