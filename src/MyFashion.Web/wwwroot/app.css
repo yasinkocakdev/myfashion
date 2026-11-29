@@ -499,6 +499,105 @@ input[type="checkbox"] {
   margin-top: var(--space-1);
 }
 
+/* Brand cards */
+
+.brand-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.brand-grid--compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+
+.brand-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.brand-card:hover { border-color: var(--color-border-strong); }
+
+.brand-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.brand-card__head h3,
+.brand-card__head h4 { margin: 0; font-size: var(--text-lg); }
+
+.badge--tier-luxury { color: var(--color-tier-luxury); border-color: color-mix(in srgb, var(--color-tier-luxury) 50%, transparent); }
+.badge--tier-premium { color: var(--color-tier-premium); border-color: color-mix(in srgb, var(--color-tier-premium) 50%, transparent); }
+.badge--tier-mid { color: var(--color-tier-mid); border-color: color-mix(in srgb, var(--color-tier-mid) 50%, transparent); }
+.badge--tier-budget { color: var(--color-tier-budget); border-color: color-mix(in srgb, var(--color-tier-budget) 50%, transparent); }
+
+a.badge { text-decoration: none; }
+a.badge:hover { border-color: var(--color-text-muted); color: var(--color-text); }
+
+/* Moodboard and formula photos */
+
+.moodboard {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(45%, 10rem), 1fr));
+}
+
+.moodboard img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  display: block;
+}
+
+.formula-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.formula-card__photos {
+  display: grid;
+  gap: var(--space-1);
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.formula-card__photos img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+
+/* Style rules */
+
+.rules-card { border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border)); }
+
+.rules {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.rules li::marker { color: var(--color-accent); font-weight: var(--weight-semibold); }
+
 .progress {
   height: 0.5rem;
   border-radius: var(--radius-full);

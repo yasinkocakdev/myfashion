@@ -1,4 +1,5 @@
 using MyFashion.Core.Analysis;
+using MyFashion.Core.Brands;
 using MyFashion.Core.Profile;
 using MyFashion.Core.Recommendations;
 
@@ -78,6 +79,33 @@ public sealed class RecommendationParserTests
     }
 
     [Fact]
+    public void Brands_are_taken_only_from_the_allowed_catalog_and_add_the_brand_site()
+    {
+        var allowed = new BrandCatalog([BrandCatalog.Default.Get("carhartt-wip")!]);
+        const string json = """
+            {
+              "style_rules": ["Paleti siyah, beyaz ve gride sabitle.", "", "Üstte bol, altta düz kesim."],
+              "shopping_list": [
+                { "item": "Kanvas çalışma ceketi", "brand": "Carhartt WIP", "why": "Workwear dokunuşu.", "priority": 1, "search_query": "kanvas ceket" },
+                { "item": "Grafik tişört", "brand": "Fake Luxury Co", "why": "x", "priority": 2, "search_query": "grafik tişört" }
+              ],
+              "outfits": []
+            }
+            """;
+
+        var result = RecommendationParser.Parse(json, Stores, allowed);
+
+        Assert.Equal(["Paleti siyah, beyaz ve gride sabitle.", "Üstte bol, altta düz kesim."], result.StyleRules);
+        var jacket = result.ShoppingList[0];
+        Assert.Equal("Carhartt WIP", jacket.Brand);
+        Assert.Equal(BrandTier.Mid, jacket.BrandTier);
+        Assert.Equal("www.carhartt-wip.com", jacket.BrandWebsite!.Host);
+        Assert.Equal("Carhartt WIP kanvas ceket", jacket.SearchQuery);
+        Assert.Null(result.ShoppingList[1].Brand);
+        Assert.Null(result.ShoppingList[1].BrandWebsite);
+    }
+
+    [Fact]
     public void Invalid_json_throws()
     {
         Assert.Throws<AnalysisFailedException>(() => RecommendationParser.Parse("nope", Stores));
@@ -85,7 +113,7 @@ public sealed class RecommendationParserTests
     }
 
     [Fact]
-    public void Prompt_summary_contains_profile_facts_and_preferences()
+    public async Task Prompt_summary_contains_profile_facts_and_preferences()
     {
         var profile = StyleProfileBuilder.Build("hesap",
         [
@@ -94,10 +122,14 @@ public sealed class RecommendationParserTests
                 ["old money"]),
         ]);
 
-        var text = ProfilePromptWriter.Write(profile, UserPreferences.Default with { Budget = "orta" });
+        var brands = await BrandInsightsBuilder.BuildAsync(profile, BrandCatalog.Default, null, 0, TestContext.Current.CancellationToken);
+        var allowed = ProfilePromptWriter.AllowedBrands(profile, brands, BrandCatalog.Default);
+        var text = ProfilePromptWriter.Write(profile, brands, UserPreferences.Default with { Budget = "orta" }, allowed);
 
         Assert.Contains("beige 100%", text, StringComparison.Ordinal);
-        Assert.Contains("Zara x1", text, StringComparison.Ordinal);
+        Assert.Contains("Zara x1 (budget)", text, StringComparison.Ordinal);
+        Assert.Contains("Massimo Dutti: mid", text, StringComparison.Ordinal);
+        Assert.Equal("zara", allowed[0].Id);
         Assert.Contains("Budget: orta", text, StringComparison.Ordinal);
         Assert.Contains("Gender: not specified", text, StringComparison.Ordinal);
     }

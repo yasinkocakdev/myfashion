@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using MyFashion.Core.Analysis;
 using MyFashion.Core.Application;
+using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Recommendations;
+using MyFashion.Infrastructure.Brands;
 using MyFashion.Infrastructure.Data;
 using MyFashion.Infrastructure.Instagram;
 using MyFashion.Infrastructure.Media;
@@ -50,6 +52,15 @@ builder.Services.AddHttpClient<InstagramGraphClient>(http => http.Timeout = Time
 // Media downloads: no automatic redirects, so a CDN URL cannot bounce the request to another host (SSRF).
 builder.Services.AddHttpClient(AnalysisJobService.InstagramCdn, http => http.Timeout = TimeSpan.FromMinutes(2))
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+
+// Brands: curated catalog, plus Wikidata research for unknown text (only the text is sent), cached in SQLite.
+builder.Services.AddSingleton(BrandCatalog.Default);
+builder.Services.AddSingleton(builder.Configuration.GetSection("Brands").Get<BrandOptions>() ?? new BrandOptions());
+builder.Services.AddHttpClient<WikidataBrandResearcher>(http => http.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<IBrandResearcher>(sp => new CachedBrandResearcher(
+    sp.GetRequiredService<WikidataBrandResearcher>(),
+    sp.GetRequiredService<IDbContextFactory<MyFashionDbContext>>(),
+    sp.GetRequiredService<TimeProvider>()));
 
 // Application services
 builder.Services.AddSingleton(new AnalysisRunnerOptions(paths.DataRoot));
