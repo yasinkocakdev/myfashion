@@ -5,4 +5,8 @@
     <InternalsVisibleTo Include="MyFashion.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Brands\brands.json" LogicalName="MyFashion.Core.Brands.brands.json" />
+  </ItemGroup>
+
 </Project>
