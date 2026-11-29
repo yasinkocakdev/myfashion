@@ -1,0 +1,103 @@
+@using System.Globalization
+@using MyFashion.Core.Wardrobe
+
+<article class="stack" aria-label="Stil değerlendirmesi">
+    <p class="muted small">
+        @Labels.Date(CreatedAt) · <span class="mono">@Model</span> · @CostText
+    </p>
+
+    @if (Review.SinceLastTime.Count > 0)
+    {
+        <section class="card" aria-labelledby="@Id("since")">
+            <h3 id="@Id("since")">Geçen sefere göre</h3>
+            <ul class="list">
+                @foreach (var note in Review.SinceLastTime)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        </section>
+    }
+
+    <div class="grid grid--2">
+        <section class="card" aria-labelledby="@Id("good")">
+            <h3 id="@Id("good")">İyi gidenler</h3>
+            @if (Review.Good.Count == 0)
+            {
+                <p class="muted small">Bu sefer öne çıkan bir şey yok.</p>
+            }
+            <ul class="list">
+                @foreach (var point in Review.Good)
+                {
+                    <li>
+                        <strong>✓ @point.Title</strong>
+                        <p class="muted small">@point.Why</p>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="@Id("fix")">
+            <h3 id="@Id("fix")">Düzeltilecekler</h3>
+            @if (Review.Fix.Count == 0)
+            {
+                <p class="muted small">Düzeltilecek bir şey bulunmadı.</p>
+            }
+            <ul class="list">
+                @foreach (var point in Review.Fix)
+                {
+                    <li>
+                        <strong>✗ @point.Title</strong>
+                        <p class="muted small">@point.Why</p>
+                        @if (point.Fix is not null)
+                        {
+                            <p class="small">→ @point.Fix</p>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    @if (Review.Wardrobe.Count > 0)
+    {
+        <section class="card" aria-labelledby="@Id("wardrobe")">
+            <h3 id="@Id("wardrobe")">Dolabın</h3>
+            <ul class="tag-list">
+                @foreach (var piece in Review.Wardrobe)
+                {
+                    <li class="badge">@piece</li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section aria-labelledby="@Id("buy")">
+        <h3 id="@Id("buy")">Al ve kombinle</h3>
+        <RecommendationsView Value="@(new Recommendations(Review.Buy, Review.Outfits))" />
+    </section>
+</article>
+
+@code {
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+    [Parameter, EditorRequired]
+    public StyleReview Review { get; set; } = default!;
+
+    [Parameter]
+    public DateTimeOffset CreatedAt { get; set; }
+
+    [Parameter]
+    public string Model { get; set; } = string.Empty;
+
+    [Parameter]
+    public decimal EstimatedUsd { get; set; }
+
+    /// <summary>Makes heading ids unique when several reviews are on one page.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "review";
+
+    private string CostText => $"≈ ${EstimatedUsd.ToString("0.00", Turkish)}";
+
+    private string Id(string name) => $"{IdPrefix}-{name}";
+}

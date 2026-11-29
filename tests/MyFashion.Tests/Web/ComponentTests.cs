@@ -5,6 +5,7 @@ using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Profile;
 using MyFashion.Core.Recommendations;
+using MyFashion.Core.Wardrobe;
 using MyFashion.Web.Components.Common;
 using MyFashion.Web.Endpoints;
 using MyFashion.Web.Services;
@@ -97,6 +98,50 @@ public sealed class ComponentTests : BunitContext
         Assert.StartsWith("https://www.zara.com/", link.GetAttribute("href"), StringComparison.Ordinal);
         Assert.Contains("Önce bunu al", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("siyah hoodie · denim jean · beyaz sneaker", cut.Markup, StringComparison.Ordinal);
+    }
+
+    private static StyleReview Review(string title = "Siyah hoodie + düz pantolon") => new(
+        [new ReviewPoint(title, "Temiz siluet.", null)],
+        [new ReviewPoint("Paça yığılıyor", "Boy uzun.", "Bilekte biten paça seç.")],
+        ["siyah hoodie", "beyaz sneaker"],
+        [new ShoppingItem("Kanvas ceket", "Katman.", 1, "kanvas ceket", StoreCatalog.BuildLinks("kanvas ceket", [StoreCatalog.GoogleShopping]))],
+        [new OutfitSuggestion("Hafta sonu", ["siyah hoodie", "kanvas ceket", "beyaz sneaker"], "Günlük", "Rahat.")],
+        ["Paça artık düzgün."]);
+
+    [Fact]
+    public void StyleReviewView_shows_every_section_and_the_cost()
+    {
+        var cut = Render<StyleReviewView>(p => p
+            .Add(x => x.Review, Review())
+            .Add(x => x.Model, "claude-opus-5-5")
+            .Add(x => x.EstimatedUsd, 0.0612m));
+
+        foreach (var heading in new[] { "Geçen sefere göre", "İyi gidenler", "Düzeltilecekler", "Dolabın", "Al ve kombinle" })
+        {
+            Assert.Contains(heading, cut.Markup, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("≈ $0,06", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("→ Bilekte biten paça seç.", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Önce bunu al", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StyleReviewView_escapes_model_text_and_opens_links_safely()
+    {
+        var cut = Render<StyleReviewView>(p => p.Add(x => x.Review, Review("<script>alert(1)</script>")));
+
+        Assert.Empty(cut.FindAll("script"));
+        Assert.Contains("&lt;script&gt;", cut.Markup, StringComparison.Ordinal);
+        Assert.All(cut.FindAll("a[target=_blank]"), a => Assert.Equal("noopener noreferrer", a.GetAttribute("rel")));
+    }
+
+    [Fact]
+    public void StyleReviewView_hides_since_last_time_on_a_first_review()
+    {
+        var cut = Render<StyleReviewView>(p => p.Add(x => x.Review, Review() with { SinceLastTime = [] }));
+
+        Assert.DoesNotContain("Geçen sefere göre", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
