@@ -89,6 +89,9 @@ builder.Services.AddTransient(sp => new WardrobeImporter(
 builder.Services.AddSingleton<AnalysisJobService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AnalysisJobService>());
 builder.Services.AddSingleton<RecommendationService>();
+builder.Services.AddTransient<IStyleReviewer>(sp => new ClaudeStyleReviewer(
+    sp.GetRequiredService<IClaudeMessageSender>(), claudeOptions, sp.GetRequiredService<BrandCatalog>(), paths.DataRoot));
+builder.Services.AddTransient<StyleReviewService>();
 builder.Services.AddSingleton<SystemCheck>();
 builder.Services.AddHttpClient(nameof(SystemCheck));
 
