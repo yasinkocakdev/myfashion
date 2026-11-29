@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using MyFashion.Core.Analysis;
+using MyFashion.Core.Brands;
 using MyFashion.Core.Media;
 using MyFashion.Core.Profile;
 using MyFashion.Core.Recommendations;
@@ -24,7 +25,7 @@ public sealed class OllamaRecommendationGeneratorTests
         var calls = 0;
         var generator = Create(_ => { calls++; return Reply("{}"); });
 
-        var result = await generator.GenerateAsync(StyleProfileBuilder.Build("hesap", []), UserPreferences.Default, TestContext.Current.CancellationToken);
+        var result = await generator.GenerateAsync(StyleProfileBuilder.Build("hesap", []), BrandInsights.Empty, UserPreferences.Default, TestContext.Current.CancellationToken);
 
         Assert.Same(Recommendations.Empty, result);
         Assert.Equal(0, calls);
@@ -37,14 +38,21 @@ public sealed class OllamaRecommendationGeneratorTests
         var generator = Create(request =>
         {
             body = request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
-            return Reply("""{"shopping_list":[{"item":"Siyah oversize hoodie","why":"İmza parça.","priority":1,"search_query":"siyah oversize hoodie"}],"outfits":[]}""");
+            return Reply("""{"style_rules":["Siyahı ana renk yap."],"shopping_list":[{"item":"Siyah oversize hoodie","brand":"Stüssy","why":"İmza parça.","priority":1,"search_query":"siyah oversize hoodie"}],"outfits":[]}""");
         });
 
-        var result = await generator.GenerateAsync(Profile, UserPreferences.Default, TestContext.Current.CancellationToken);
+        var result = await generator.GenerateAsync(Profile, BrandInsights.Empty, UserPreferences.Default, TestContext.Current.CancellationToken);
 
-        Assert.Equal("Siyah oversize hoodie", Assert.Single(result.ShoppingList).Item);
+        var item = Assert.Single(result.ShoppingList);
+        Assert.Equal("Siyah oversize hoodie", item.Item);
+        Assert.Equal("Stüssy", item.Brand);
+        Assert.Equal(["Siyahı ana renk yap."], result.StyleRules);
         var request = JsonNode.Parse(body!)!;
         Assert.Contains("black 100%", (string)request["messages"]![1]!["content"]!, StringComparison.Ordinal);
+        var brandEnum = request["format"]!["properties"]!["shopping_list"]!["items"]!["properties"]!["brand"]!["enum"]!.AsArray().Select(n => (string?)n).ToList();
+        Assert.Contains("Stüssy", brandEnum);
+        Assert.Contains("", brandEnum);
+        Assert.Equal(3072, (int)request["options"]!["num_predict"]!);
         Assert.Null(request["messages"]![1]!["images"]);
         Assert.Equal("object", (string?)request["format"]!["type"]);
     }
@@ -56,14 +64,14 @@ public sealed class OllamaRecommendationGeneratorTests
         var generator = Create(_ => { calls++; return Reply("not json"); });
 
         await Assert.ThrowsAsync<AnalysisFailedException>(() =>
-            generator.GenerateAsync(Profile, UserPreferences.Default, TestContext.Current.CancellationToken));
+            generator.GenerateAsync(Profile, BrandInsights.Empty, UserPreferences.Default, TestContext.Current.CancellationToken));
         Assert.Equal(2, calls);
     }
 
     private static OllamaRecommendationGenerator Create(Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
         var options = new OllamaOptions();
-        return new OllamaRecommendationGenerator(new OllamaChatClient(new HttpClient(new Handler(respond)), options), options);
+        return new OllamaRecommendationGenerator(new OllamaChatClient(new HttpClient(new Handler(respond)), options), options, BrandCatalog.Default);
     }
 
     private static HttpResponseMessage Reply(string content) => new(HttpStatusCode.OK)

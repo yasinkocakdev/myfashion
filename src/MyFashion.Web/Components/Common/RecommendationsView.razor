@@ -1,3 +1,16 @@
+@if (Value.StyleRules.Count > 0)
+{
+    <section class="card rules-card" aria-labelledby="rules-title" style="margin-bottom: var(--space-5)">
+        <h3 id="rules-title">Bu tarzın kuralları</h3>
+        <ol class="rules">
+            @foreach (var rule in Value.StyleRules)
+            {
+                <li>@rule</li>
+            }
+        </ol>
+    </section>
+}
+
 @if (Value.ShoppingList.Count == 0 && Value.Outfits.Count == 0)
 {
     <EmptyState Title="Öneri çıkmadı" Detail="Model bu profil için öneri üretmedi. Daha fazla görsel analiz edip tekrar dene." />
@@ -15,11 +28,25 @@ else
                             <strong>@item.Item</strong>
                             <span class="badge @(item.Priority == 1 ? "badge--accent" : "")">@PriorityText(item.Priority)</span>
                         </div>
+                        @if (item.Brand is not null)
+                        {
+                            <p class="small" style="margin: var(--space-1) 0 0">
+                                Önerilen marka: <strong>@item.Brand</strong>
+                                @if (item.BrandTier is { } tier)
+                                {
+                                    <span class="badge">@Labels.Tier(tier)</span>
+                                }
+                            </p>
+                        }
                         @if (!string.IsNullOrEmpty(item.Why))
                         {
                             <p class="small muted" style="margin: var(--space-1) 0 var(--space-2)">@item.Why</p>
                         }
                         <ul class="chips" aria-label="@($"{item.Item} için mağazalarda ara")">
+                            @if (item.BrandWebsite is not null)
+                            {
+                                <li><a class="badge badge--accent" href="@item.BrandWebsite" target="_blank" rel="noopener noreferrer">@item.Brand sitesi <span class="visually-hidden">(yeni sekmede açılır)</span></a></li>
+                            }
                             @foreach (var link in item.Links)
                             {
                                 <li><a class="badge" href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Store <span class="visually-hidden">(yeni sekmede açılır)</span></a></li>

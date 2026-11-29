@@ -21,19 +21,19 @@ else if (_profile is null)
 else
 {
     <div class="stack">
-        <ProfileReport Profile="_profile" Images="_images" />
+        <ProfileReport Profile="_profile" Images="_images" Brands="_brands" />
 
         @if (!_profile.IsEmpty)
         {
             <section aria-labelledby="recommendations-title" class="stack">
                 <div class="bar__label">
-                    <h2 id="recommendations-title">Sana öneriler</h2>
+                    <h2 id="recommendations-title">Stil rehberin</h2>
                     @if (_recommendations is not null && !_generating)
                     {
                         <button type="button" class="button button--secondary" @onclick="GenerateAsync">Yeniden oluştur</button>
                     }
                 </div>
-                <p class="muted small">Öneriler <a href="settings">ayarlardaki</a> bilgilerine göre hazırlanır.</p>
+                <p class="muted small">Stil kuralları, marka önerili alışveriş listesi ve kombinler. Amaç kopyalamak değil, bu kalitede kendi tarzını kurmak. Öneriler <a href="settings">ayarlardaki</a> bilgilerine (bütçe, beden) göre hazırlanır.</p>
 
                 @if (_generating)
                 {
@@ -45,8 +45,8 @@ else
                 }
                 else if (_recommendations is null)
                 {
-                    <EmptyState Title="Henüz öneri yok" Detail="Bu profile göre bir alışveriş listesi ve kombin önerileri oluştur.">
-                        <button type="button" class="button button--primary" @onclick="GenerateAsync">Önerileri oluştur</button>
+                    <EmptyState Title="Stil rehberi henüz yok" Detail="Bu profile göre stil kuralları, marka önerili alışveriş listesi ve kombinler oluştur.">
+                        <button type="button" class="button button--primary" @onclick="GenerateAsync" disabled="@(_brands is null)">Stil rehberini oluştur</button>
                     </EmptyState>
                 }
                 else
@@ -100,6 +100,7 @@ else
     private IReadOnlyList<AnalyzedImage> _images = [];
     private IReadOnlyList<RunInfo> _runs = [];
     private Recommendations? _recommendations;
+    private BrandInsights? _brands;
     private string? _error;
     private string? _recommendationError;
     private bool _generating;
@@ -115,8 +116,13 @@ else
             _images = await Reader.GetImagesAsync(Username, CancellationToken.None);
             _runs = await Reader.GetRunsAsync(Username, CancellationToken.None);
             _profile = StyleProfileBuilder.Build(Username, _images);
+            _brands = null;
+            StateHasChanged();
+
+            // Brand research may go online; the rest of the report is already visible meanwhile.
+            _brands = await Recommendations.GetBrandInsightsAsync(_profile, CancellationToken.None);
             var prefs = await Preferences.GetAsync(CancellationToken.None);
-            _recommendations = Recommendations.GetCached(_profile, prefs);
+            _recommendations = Recommendations.GetCached(_profile, _brands, prefs);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -126,7 +132,7 @@ else
 
     private async Task GenerateAsync()
     {
-        if (_profile is null || _generating)
+        if (_profile is null || _brands is null || _generating)
         {
             return;
         }
@@ -135,7 +141,7 @@ else
         _recommendationError = null;
         try
         {
-            _recommendations = await Recommendations.GenerateAsync(_profile, CancellationToken.None);
+            _recommendations = await Recommendations.GenerateAsync(_profile, _brands, CancellationToken.None);
         }
         catch (AnalysisFailedException ex)
         {

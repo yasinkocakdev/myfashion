@@ -110,3 +110,11 @@ Projedeki önemli kararların kısa notları. Her not: **bu neydi, neden böyle 
 - **Data Protection** anahtarı şifreler. Dosya `600` izinli, klasör `700`. Arayüz anahtarı bir daha göstermez, sadece "bağlı" der.
 - **SSRF koruması:** API'nin verdiği medya adresine körü körüne istek atılmaz. Yalnızca https, varsayılan port ve `*.cdninstagram.com` / `*.fbcdn.net` kabul edilir. Yönlendirmeler kapalıdır; açık olsaydı izinli bir adres isteği başka bir host'a yönlendirebilirdi. Boyut 50 MB ile sınırlıdır.
 - **Sonsuz döngüye karşı:** API aynı sayfa işaretini (cursor) tekrar döndürürse çekme durur. Bunu bir test yakaladı.
+
+## 16. Marka araştırması ve stil rehberi (`feat(brands): ...`, `feat(analysis): ...`, `feat(report): ...`)
+
+- **Önce yerel katalog, sonra internet:** `brands.json` derlemeye gömülü (embedded resource) 60 markalık bir katalog: resmi site, fiyat seviyesi, tarz ve benzer markalar. Modelin okuduğu yazı ("Stussy", "HOODRICH") önce burada eşleşir. Linkleri biz yazdığımız için model uydurma bir site veremez.
+- **Bilinmeyen marka için Wikidata:** Katalogda olmayan yazı Wikidata'da aranır ve yalnızca açıklaması moda/giyim geçen sonuçlar kabul edilir. Dışarı çıkan tek şey marka metnidir, fotoğraf asla çıkmaz. Sonuç (bulunamayanlar dahil) 30 gün SQLite'ta saklanır (`BrandLookups` tablosu); aynı soru internete tekrar tekrar gitmez. Bu, Decorator deseninin bir örneği daha: `CachedBrandResearcher`, `WikidataBrandResearcher`'ı sarar.
+- **Analiz sürümü önbellek anahtarında:** Modele "model adı" ve "kıyafetteki yazı" alanları eklenince eski analizler eksik kaldı. Model adına `(v2)` eklendi, böylece önbellek kendiliğinden geçersizleşir ve görseller yeni alanlarla yeniden analiz edilir. Kodda tarih ya da bayrak tutmaya gerek kalmadı.
+- **Stil rehberi modele "seçenek listesi" ile yaptırılır:** Öneri isteğinde JSON şemasındaki `brand` alanı bir `enum`'dur: yalnızca hesabın giydiği, benzer ya da aynı tarzdaki katalog markaları seçilebilir. Model yine de başka bir şey yazarsa parser katalogda eşleştiremez ve markayı atar. İki katmanlı savunma: şema + parser.
+- **Rapor kademeli yüklenir:** Profil hemen çizilir, marka araştırması (internete gidebilir) arkada sürerken "Markalar araştırılıyor" durumu görünür. "Stil rehberini oluştur" düğmesi markalar gelene kadar kapalıdır, çünkü öneriler marka listesine dayanır.

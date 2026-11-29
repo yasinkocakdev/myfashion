@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using MyFashion.Core.Analysis;
+using MyFashion.Core.Brands;
 
 namespace MyFashion.Core.Recommendations;
 
@@ -10,8 +11,12 @@ public static class RecommendationParser
     public const int MaxShoppingItems = 10;
     public const int MaxOutfits = 6;
     private const int MaxPieces = 6;
+    private const int MaxRules = 6;
 
-    public static Recommendations Parse(string json, IReadOnlyList<string> stores)
+    /// <param name="json">The model's answer.</param>
+    /// <param name="stores">Stores to build search links for.</param>
+    /// <param name="catalog">Brands the model may name; a brand outside it is ignored, so every brand link is checked data.</param>
+    public static Recommendations Parse(string json, IReadOnlyList<string> stores, BrandCatalog? catalog = null)
     {
         try
         {
@@ -40,7 +45,21 @@ public static class RecommendationParser
                 var priority = item.TryGetProperty("priority", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var value)
                     ? Math.Clamp(value, 1, 3)
                     : 2;
-                shopping.Add(new ShoppingItem(name, Clean(Text(item, "why"), 240) ?? string.Empty, priority, query, StoreCatalog.BuildLinks(query, stores)));
+                var brand = catalog?.Match(Text(item, "brand"));
+                if (brand is not null && !BrandCatalog.Normalize(query).Contains(BrandCatalog.Normalize(brand.Name), StringComparison.Ordinal))
+                {
+                    query = StoreCatalog.SanitizeQuery($"{brand.Name} {query}");
+                }
+
+                shopping.Add(new ShoppingItem(
+                    name,
+                    Clean(Text(item, "why"), 240) ?? string.Empty,
+                    priority,
+                    query,
+                    StoreCatalog.BuildLinks(query, stores),
+                    brand?.Name,
+                    brand?.Website,
+                    brand?.Tier));
             }
 
             var outfits = new List<OutfitSuggestion>();
@@ -61,7 +80,14 @@ public static class RecommendationParser
                 outfits.Add(new OutfitSuggestion(name, pieces, Clean(Text(outfit, "occasion"), 80) ?? string.Empty, Clean(Text(outfit, "why"), 240) ?? string.Empty));
             }
 
-            return new Recommendations([.. shopping.OrderBy(s => s.Priority)], outfits);
+            var rules = Array(root, "style_rules")
+                .Where(r => r.ValueKind == JsonValueKind.String)
+                .Select(r => Clean(r.GetString(), 160))
+                .OfType<string>()
+                .Take(MaxRules)
+                .ToList();
+
+            return new Recommendations([.. shopping.OrderBy(s => s.Priority)], outfits) { StyleRules = rules };
         }
         catch (JsonException ex)
         {
