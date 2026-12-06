@@ -98,7 +98,10 @@ else
             <h2 id="review-title">Opus değerlendirmesi</h2>
             @if (!_hasKey)
             {
-                <p class="notice">Değerlendirme için Claude anahtarı gerekli. <a href="settings">Ayarlar</a>'dan ekleyebilirsin; dolabın yine de yerel olarak çıkarılır.</p>
+                <div class="notice">
+                    <p><strong>Claude Code ile değerlendir (aboneliğine dahil):</strong> Claude Code'da bu projeyi aç ve <code>/stil-degerlendir</code> yaz (istersen "dehatuzcu'ya göre" de ekle). Opus fotoğraflarına bakar, değerlendirme bu sayfada görünür.</p>
+                    <p class="muted small">Ücretli bir Claude API anahtarın varsa <a href="settings">Ayarlar</a>'dan ekleyip değerlendirmeyi buradan da başlatabilirsin.</p>
+                </div>
             }
             else if (_photos.Count == 0)
             {

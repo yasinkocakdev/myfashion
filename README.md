@@ -105,7 +105,9 @@ Uygulama `http://127.0.0.1:5080` adresinde açılır. Testleri çalıştırmak i
 
 **Benim stilim** sayfasına kendi kombin fotoğraflarını ekle. Yerel model dolabını çıkarır; bu adımda hiçbir şey internete gitmez.
 
-Daha güçlü bir değerlendirme ve stil rehberi için **Claude Opus 5.5** kullanabilirsin:
+**Claude aboneliğin varsa (ücretsiz yol):** Claude Code'da bu projeyi aç ve `/stil-degerlendir` yaz; istersen "dehatuzcu'ya göre" gibi bir referans hesap ekle. Opus fotoğraflarına bakar, iyi gidenleri, düzeltilecekleri, dolabını, alınacakları ve kombinleri yazar; değerlendirme **Benim stilim** sayfasında geçmişiyle birlikte görünür. Ek ücret yok, aboneliğinin kullanım hakkından düşer. Okunan fotoğraflar sohbetin parçası olarak Anthropic'e gider.
+
+**Ücretli API anahtarın varsa:** değerlendirmeyi ve stil rehberini doğrudan uygulamanın içinden de Claude Opus 5.5 ile yaptırabilirsin:
 
 1. https://console.anthropic.com/settings/keys adresinden bir API anahtarı al. Kullanım ücretlidir ve Claude aboneliğinden ayrıdır.
 2. Uygulamada **Ayarlar → Claude (Opus) bağlantısı** bölümüne yapıştır ve **Kaydet ve test et**'e bas.

@@ -137,6 +137,15 @@ public sealed class ComponentTests : BunitContext
     }
 
     [Fact]
+    public void StyleReviewView_shows_reviews_from_claude_code_as_included_in_the_subscription()
+    {
+        var cut = Render<StyleReviewView>(p => p.Add(x => x.Review, Review()).Add(x => x.EstimatedUsd, 0m));
+
+        Assert.Contains("aboneliğe dahil", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("$", cut.Find("p.muted.small").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void StyleReviewView_hides_since_last_time_on_a_first_review()
     {
         var cut = Render<StyleReviewView>(p => p.Add(x => x.Review, Review() with { SinceLastTime = [] }));

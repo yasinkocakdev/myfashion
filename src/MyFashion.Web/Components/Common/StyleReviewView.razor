@@ -97,7 +97,7 @@
     [Parameter]
     public string IdPrefix { get; set; } = "review";
 
-    private string CostText => $"≈ ${EstimatedUsd.ToString("0.00", Turkish)}";
+    private string CostText => EstimatedUsd == 0m ? "aboneliğe dahil" : $"≈ ${EstimatedUsd.ToString("0.00", Turkish)}";
 
     private string Id(string name) => $"{IdPrefix}-{name}";
 }
