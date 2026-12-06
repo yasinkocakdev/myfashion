@@ -5,6 +5,10 @@ using MyFashion.Core.Analysis;
 using MyFashion.Core.Brands;
 using MyFashion.Infrastructure.Claude;
 using MyFashion.Infrastructure.Data;
+using MyFashion.Core.Wardrobe;
+using MyFashion.Infrastructure.Media;
+using MyFashion.Infrastructure.Ollama;
+using MyFashion.Infrastructure.Processes;
 
 // Reviews done in Claude Code, covered by the user's Claude subscription (no API key).
 //
@@ -12,13 +16,15 @@ using MyFashion.Infrastructure.Data;
 //       Writes instructions, text, schema and photo paths (own first, then reference) as JSON.
 //   dotnet run --project tools/MyFashion.Cli -- save --file <answer.json> [--reference <account>]
 //       Validates the review JSON with the app's own parser and saves it; it then shows on the "Benim stilim" page.
+//   dotnet run --project tools/MyFashion.Cli -- import <folder> [--model qwen3-vl:8b-instruct]
+//       Adds every JPEG/PNG/HEIC in the folder to "Benim stilim" (same checks as the page, scanned by the local model).
 //   dotnet run --project tools/MyFashion.Cli -- accounts
 //       Lists analyzed accounts that can be used as a reference.
 //
 // --data-root <folder> overrides the data folder (default: the app's, or MyFashion__DataRoot).
 if (args.Length == 0)
 {
-    Console.Error.WriteLine("usage: export [--reference a] [--out f] | save --file f [--reference a] | accounts  [--data-root d]");
+    Console.Error.WriteLine("usage: import <folder> | export [--reference a] [--out f] | save --file f [--reference a] | accounts  [--data-root d]");
     return 2;
 }
 
@@ -59,6 +65,50 @@ try
             }
 
             return 0;
+
+        case "import":
+        {
+            var folder = args.Length > 1 ? Path.GetFullPath(args[1]) : throw new ArgumentException("Klasör gerekli: import <klasör>");
+            var files = Directory.EnumerateFiles(folder)
+                .Where(f => Path.GetExtension(f).ToUpperInvariant() is ".JPG" or ".JPEG" or ".PNG" or ".HEIC")
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            Console.WriteLine($"{files.Count} fotoğraf bulundu. Yerel model her birini tarıyor (fotoğraf başına birkaç saniye)…");
+            var ollama = new OllamaOptions { VisionModel = Option("--model") ?? "qwen3-vl:8b-instruct" };
+            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            var importer = new WardrobeImporter(
+                new FfmpegMediaToolkit(new ProcessRunner(), new MediaToolkitOptions()),
+                new OllamaVisionAnalyzer(new OllamaChatClient(http, ollama), ollama),
+                new EfWardrobeStore(factory, TimeProvider.System),
+                dataRoot);
+            int added = 0, duplicates = 0, rejected = 0, done = 0;
+            foreach (var chunk in files.Chunk(UploadCheck.MaxFiles))
+            {
+                var streams = chunk.Select(f => (Path.GetFileName(f), (Stream)File.OpenRead(f))).ToList();
+                try
+                {
+                    foreach (var result in await importer.ImportAsync(streams, CancellationToken.None))
+                    {
+                        if (result.Photo is not null) added++;
+                        else if (result.Rejected == UploadRejection.Duplicate) duplicates++;
+                        else { rejected++; Console.WriteLine($"  atlandı: {result.FileName} ({result.Rejected})"); }
+                    }
+                }
+                finally
+                {
+                    foreach (var (_, stream) in streams)
+                    {
+                        await stream.DisposeAsync();
+                    }
+                }
+
+                done += chunk.Length;
+                Console.WriteLine($"{done}/{files.Count} işlendi");
+            }
+
+            Console.WriteLine($"Bitti: {added} eklendi, {duplicates} zaten vardı, {rejected} atlandı.");
+            return 0;
+        }
 
         case "export":
         {
