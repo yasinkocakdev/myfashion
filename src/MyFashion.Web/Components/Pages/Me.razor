@@ -1,0 +1,292 @@
+@page "/me"
+@using MyFashion.Core.Analysis
+@using MyFashion.Core.Wardrobe
+@using MyFashion.Infrastructure.Claude
+@using MyFashion.Web.Endpoints
+@inject WardrobeImporter Importer
+@inject IWardrobeStore Wardrobe
+@inject StyleReviewService Reviews
+@inject IClaudeKeyProvider ClaudeKeys
+@inject IAnalysisReader Reader
+
+<PageTitle>Benim stilim · myfashion</PageTitle>
+
+<div class="page-header">
+    <h1>Benim stilim</h1>
+    <p class="muted">Kendi kombin fotoğraflarını ekle: neyin iyi gittiğini, neyi düzeltebileceğini ve ne alman gerektiğini gör. Amaç kopyalamak değil, kendi tarzını kurmak.</p>
+</div>
+
+@if (_loadError is not null)
+{
+    <ErrorState Message="@_loadError" OnRetry="LoadAsync" />
+}
+else if (_photos is null)
+{
+    <LoadingState Title="Dolabın yükleniyor…" />
+}
+else
+{
+    <div class="stack">
+        <section class="card" aria-labelledby="upload-title">
+            <h2 id="upload-title">Fotoğraflarını ekle</h2>
+            <p class="muted small">
+                Ayna ya da kombin fotoğrafı; JPEG, PNG ya da HEIC. Seferde en fazla @UploadCheck.MaxFiles dosya, her biri en fazla 15 MB.
+                Fotoğraflar küçültülüp yeniden kaydedilir; konum gibi gizli bilgiler silinir. Yerel model dolabını çıkarır, bu adımda hiçbir şey internete gitmez.
+            </p>
+            <div class="field">
+                <label for="photos" class="button button--secondary file-button">Fotoğraf seç</label>
+                <InputFile id="photos" class="visually-hidden" multiple accept="image/jpeg,image/png,image/heic,.heic" OnChange="UploadAsync" disabled="@_uploading" />
+            </div>
+            <div role="status" aria-live="polite">
+                @if (_uploading)
+                {
+                    <LoadingState Title="Fotoğraflar işleniyor…" Detail="Her fotoğraf yerel modelle taranıyor, fotoğraf başına birkaç saniye sürebilir." />
+                }
+                else if (_uploadResults.Count > 0)
+                {
+                    <ul class="list small">
+                        @foreach (var result in _uploadResults)
+                        {
+                            <li>
+                                <span class="mono">@result.FileName</span>:
+                                @if (result.Photo is not null)
+                                {
+                                    <span class="badge badge--success">eklendi</span>
+                                    @if (result.Photo.Analysis is null)
+                                    {
+                                        <span class="muted"> (yerel model tarayamadı; Opus yine de görebilir)</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge">@RejectionText(result.Rejected)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="wardrobe-title">
+            <h2 id="wardrobe-title">Dolabın</h2>
+            @if (_photos.Count == 0)
+            {
+                <EmptyState Title="Henüz fotoğraf yok" Detail="Birkaç kombin fotoğrafı ekle; yerel model gördüğü parçalarla dolabını çıkarır." />
+            }
+            else
+            {
+                <ul class="moodboard">
+                    @foreach (var photo in _photos.Take(24))
+                    {
+                        <li><img src="@MediaEndpoints.UrlFor(photo.ImagePath)" alt="@AltText(photo)" loading="lazy" decoding="async" /></li>
+                    }
+                </ul>
+                @if (_pieces.Count > 0)
+                {
+                    <ul class="tag-list" aria-label="Görülen parçalar" style="margin-top: var(--space-4)">
+                        @foreach (var piece in _pieces)
+                        {
+                            <li class="badge">@Labels.Translate($"{piece.Color} {piece.Type}")</li>
+                        }
+                    </ul>
+                }
+            }
+        </section>
+
+        <section class="card stack" aria-labelledby="review-title">
+            <h2 id="review-title">Opus değerlendirmesi</h2>
+            @if (!_hasKey)
+            {
+                <div class="notice">
+                    <p><strong>Claude Code ile değerlendir (aboneliğine dahil):</strong> Claude Code'da bu projeyi aç ve <code>/stil-degerlendir</code> yaz (istersen beğendiğin bir hesabı da ekle: "@@hesapadı'na göre"). Opus fotoğraflarına bakar, değerlendirme bu sayfada görünür.</p>
+                    <p class="muted small">Ücretli bir Claude API anahtarın varsa <a href="settings">Ayarlar</a>'dan ekleyip değerlendirmeyi buradan da başlatabilirsin.</p>
+                </div>
+            }
+            else if (_photos.Count == 0)
+            {
+                <p class="muted small">Değerlendirme için önce fotoğraf ekle.</p>
+            }
+            else if (_reviewing)
+            {
+                <LoadingState Title="Claude Opus fotoğraflarına bakıyor…" Detail="Bu 30-90 saniye sürebilir." />
+            }
+            else
+            {
+                <div class="field">
+                    <label for="reference">Kime göre değerlendirilsin?</label>
+                    <select id="reference" @bind="_reference" @bind:after="ResetConfirm">
+                        <option value="">Genel stil kuralları</option>
+                        @foreach (var account in _accounts)
+                        {
+                            <option value="@account">@@@account</option>
+                        }
+                    </select>
+                </div>
+
+                @if (_confirm is null)
+                {
+                    <div class="actions">
+                        <button type="button" class="button button--primary" @onclick="PrepareReviewAsync">Opus ile değerlendir</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="notice" role="alert">
+                        <p>
+                            @($"{_confirm.Value.Own} fotoğrafın")@(_confirm.Value.Reference > 0 ? $" ve @{_reference} hesabından {_confirm.Value.Reference} fotoğraf" : string.Empty)
+                            küçültülmüş olarak Anthropic'e gönderilecek. Tahmini maliyet birkaç cent.
+                        </p>
+                        <div class="actions">
+                            <button type="button" class="button button--primary" @onclick="RunReviewAsync">Gönder</button>
+                            <button type="button" class="button button--secondary" @onclick="ResetConfirm">Vazgeç</button>
+                        </div>
+                    </div>
+                }
+            }
+
+            @if (_reviewError is not null && !_reviewing)
+            {
+                <ErrorState Title="Değerlendirme yapılamadı" Message="@_reviewError" />
+            }
+
+            @if (_history.Count > 0 && !_reviewing)
+            {
+                <StyleReviewView Review="_history[0].Review" CreatedAt="_history[0].Record.CreatedAt" Model="@_history[0].Record.Model" EstimatedUsd="_history[0].EstimatedUsd" IdPrefix="latest" />
+            }
+        </section>
+
+        @if (_history.Count > 1)
+        {
+            <section class="card stack" aria-labelledby="history-title">
+                <h2 id="history-title">Geçmiş değerlendirmeler</h2>
+                @foreach (var item in _history.Skip(1))
+                {
+                    <details>
+                        <summary>@Labels.Date(item.Record.CreatedAt)@(item.Record.ReferenceAccount is null ? string.Empty : $" · @{item.Record.ReferenceAccount}")</summary>
+                        <StyleReviewView Review="item.Review" CreatedAt="item.Record.CreatedAt" Model="@item.Record.Model" EstimatedUsd="item.EstimatedUsd" IdPrefix="@($"review-{item.Record.Id}")" />
+                    </details>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<WardrobePhoto>? _photos;
+    private IReadOnlyList<Garment> _pieces = [];
+    private IReadOnlyList<SavedReview> _history = [];
+    private IReadOnlyList<string> _accounts = [];
+    private List<UploadResult> _uploadResults = [];
+    private bool _hasKey;
+    private bool _uploading;
+    private bool _reviewing;
+    private string? _reference = string.Empty;
+    private (int Own, int Reference)? _confirm;
+    private string? _loadError;
+    private string? _reviewError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            _photos = await Wardrobe.ListAsync(CancellationToken.None);
+            _pieces = WardrobeItems.From(_photos);
+            _history = await Reviews.HistoryAsync(CancellationToken.None);
+            _hasKey = await ClaudeKeys.GetKeyAsync(CancellationToken.None) is not null;
+            _accounts = [.. (await Reader.GetAccountsAsync(CancellationToken.None)).Where(a => a.AnalyzedImages > 0).Select(a => a.Username)];
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _loadError = "Veriler okunamadı. Uygulamayı yeniden başlatıp tekrar dene.";
+        }
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _uploading = true;
+        _uploadResults = [];
+        var files = e.GetMultipleFiles(maximumFileCount: 200);
+        var streams = new List<Stream>();
+        try
+        {
+            var accepted = new List<(string, Stream)>();
+            foreach (var file in files)
+            {
+                if (file.Size > UploadCheck.MaxBytes)
+                {
+                    // Never stream a file we already know is too large.
+                    _uploadResults.Add(new UploadResult(file.Name, null, UploadRejection.TooLarge));
+                    continue;
+                }
+
+                var stream = file.OpenReadStream(maxAllowedSize: UploadCheck.MaxBytes);
+                streams.Add(stream);
+                accepted.Add((file.Name, stream));
+            }
+
+            _uploadResults.AddRange(await Importer.ImportAsync(accepted, CancellationToken.None));
+            await LoadAsync();
+        }
+        finally
+        {
+            foreach (var stream in streams)
+            {
+                await stream.DisposeAsync();
+            }
+
+            _uploading = false;
+        }
+    }
+
+    private async Task PrepareReviewAsync()
+    {
+        _reviewError = null;
+        _confirm = await Reviews.PhotosToSendAsync(ReferenceOrNull, CancellationToken.None);
+    }
+
+    private void ResetConfirm() => _confirm = null;
+
+    private async Task RunReviewAsync()
+    {
+        _confirm = null;
+        _reviewing = true;
+        _reviewError = null;
+        try
+        {
+            await Reviews.RunAsync(ReferenceOrNull, CancellationToken.None);
+            _history = await Reviews.HistoryAsync(CancellationToken.None);
+        }
+        catch (ClaudeException ex)
+        {
+            _reviewError = ex.Message;
+        }
+        catch (AnalysisFailedException ex)
+        {
+            _reviewError = ex.Message;
+        }
+        finally
+        {
+            _reviewing = false;
+        }
+    }
+
+    private string? ReferenceOrNull => string.IsNullOrEmpty(_reference) ? null : _reference;
+
+    private static string RejectionText(UploadRejection? rejection) => rejection switch
+    {
+        UploadRejection.NotAnImage => "fotoğraf değil ya da açılamadı",
+        UploadRejection.TooLarge => "15 MB'tan büyük",
+        UploadRejection.TooMany => $"seferde en fazla {UploadCheck.MaxFiles} dosya",
+        UploadRejection.Duplicate => "zaten ekli",
+        _ => "eklenemedi",
+    };
+
+    private static string AltText(WardrobePhoto photo) =>
+        photo.Analysis is { Garments.Count: > 0 } analysis
+            ? "Kıyafetler: " + string.Join(", ", analysis.Garments.Select(g => Labels.Translate($"{g.Color} {g.Type}")))
+            : "Kendi kombin fotoğrafın";
+}

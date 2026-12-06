@@ -1,12 +1,13 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using MyFashion.Core.Analysis;
 using MyFashion.Core.Brands;
 
 namespace MyFashion.Core.Recommendations;
 
 /// <summary>Validates the model's recommendation JSON. Links are never taken from it; they are built by <see cref="StoreCatalog"/>.</summary>
-public static class RecommendationParser
+public static partial class RecommendationParser
 {
     public const int MaxShoppingItems = 10;
     public const int MaxOutfits = 6;
@@ -97,22 +98,28 @@ public static class RecommendationParser
 
     private static readonly JsonElement EmptyArray = JsonSerializer.Deserialize<JsonElement>("[]");
 
-    private static JsonElement.ArrayEnumerator Array(JsonElement element, string name) =>
+    internal static JsonElement.ArrayEnumerator Array(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
             ? value.EnumerateArray()
             : EmptyArray.EnumerateArray();
 
-    private static string? Text(JsonElement element, string name) =>
+    internal static string? Text(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 
-    private static string? Clean(string? text, int max)
+    [GeneratedRegex(@"(https?://|www\.)\S+", RegexOptions.IgnoreCase)]
+    private static partial Regex Link();
+
+    /// <summary>Trims, drops control characters and any link the model wrote, and cuts to <paramref name="max"/> characters.</summary>
+    internal static string? Clean(string? text, int max)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return null;
         }
+
+        text = Link().Replace(text, string.Empty);
 
         var builder = new StringBuilder();
         foreach (var ch in text)

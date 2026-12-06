@@ -112,6 +112,32 @@ public sealed class FfmpegMediaToolkitTests : IDisposable
         Assert.Contains("ffmpeg", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task PrepareImage_strips_exif_such_as_location()
+    {
+        SkipWithoutFfmpeg();
+        var ct = TestContext.Current.CancellationToken;
+        var plain = await GenerateAsync("ayna.jpg", ["-f", "lavfi", "-i", "testsrc=size=640x480", "-frames:v", "1"]);
+        var bytes = await File.ReadAllBytesAsync(plain, ct);
+
+        // Insert an APP1 Exif segment (with a fake GPS marker) right after the JPEG start-of-image marker.
+        byte[] payload = [.. "Exif\0\0"u8, .. "GPS-41.0082N-28.9784E"u8];
+        var length = payload.Length + 2;
+        byte[] app1 = [0xFF, 0xE1, (byte)(length >> 8), (byte)length, .. payload];
+        var withExif = Path.Combine(_dir, "ayna-exif.jpg");
+        await File.WriteAllBytesAsync(withExif, [.. bytes.AsSpan(0, 2), .. app1, .. bytes.AsSpan(2)], ct);
+        Assert.True(ContainsAscii(await File.ReadAllBytesAsync(withExif, ct), "Exif"));
+
+        var prepared = await CreateToolkit().PrepareImageAsync(withExif, Path.Combine(_dir, "p", "ayna.jpg"), ct);
+
+        var output = await File.ReadAllBytesAsync(prepared.Path, ct);
+        Assert.False(ContainsAscii(output, "Exif"));
+        Assert.False(ContainsAscii(output, "GPS-41"));
+    }
+
+    private static bool ContainsAscii(byte[] haystack, string needle) =>
+        haystack.AsSpan().IndexOf(Encoding.ASCII.GetBytes(needle)) >= 0;
+
     private static void SkipWithoutFfmpeg() =>
         Assert.SkipWhen(Ffmpeg is null || Ffprobe is null, "ffmpeg/ffprobe kurulu değil.");
 

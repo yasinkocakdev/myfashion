@@ -42,6 +42,9 @@ public sealed record Recommendations(IReadOnlyList<ShoppingItem> ShoppingList, I
 
     /// <summary>Short rules that capture the style ("palette: black, white, grey", "never skinny fits").</summary>
     public IReadOnlyList<string> StyleRules { get; init; } = [];
+
+    /// <summary>Which model wrote these suggestions (for example "claude-opus-5-5" or the local model's name).</summary>
+    public string? GeneratedBy { get; init; }
 }
 
 /// <summary>Creates a shopping list and outfit ideas from a style profile.</summary>

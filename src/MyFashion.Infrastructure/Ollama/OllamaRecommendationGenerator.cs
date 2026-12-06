@@ -53,7 +53,7 @@ public sealed class OllamaRecommendationGenerator(OllamaChatClient client, Ollam
             try
             {
                 var content = await client.ChatAsync(options.VisionModel, messages, schema, options.MaxRecommendationTokens, cancellationToken).ConfigureAwait(false);
-                return RecommendationParser.Parse(content, preferences.Stores, allowedCatalog);
+                return RecommendationParser.Parse(content, preferences.Stores, allowedCatalog) with { GeneratedBy = options.VisionModel };
             }
             catch (OllamaException ex) when (ex.IsTransient)
             {

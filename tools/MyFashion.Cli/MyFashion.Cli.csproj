@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lets Claude Code act as the stylist (see .claude/skills/stil-degerlendir): exports what a review needs and saves the result. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MyFashion.Core\MyFashion.Core.csproj" />
+    <ProjectReference Include="..\..\src\MyFashion.Infrastructure\MyFashion.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

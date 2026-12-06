@@ -39,5 +39,6 @@ docs/*.pdf
 # macOS
 .DS_Store
 
-# Local editor/agent settings
-.claude/
+# Local editor/agent settings (project skills are shared)
+.claude/*
+!.claude/skills/

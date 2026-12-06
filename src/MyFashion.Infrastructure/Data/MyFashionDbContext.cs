@@ -22,6 +22,10 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
 
     public DbSet<BrandLookupEntity> BrandLookups => Set<BrandLookupEntity>();
 
+    public DbSet<WardrobePhotoEntity> WardrobePhotos => Set<WardrobePhotoEntity>();
+
+    public DbSet<StyleReviewEntity> StyleReviews => Set<StyleReviewEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -90,6 +94,20 @@ public sealed class MyFashionDbContext(DbContextOptions<MyFashionDbContext> opti
             lookup.Property(l => l.Description).HasMaxLength(120);
             lookup.Property(l => l.Website).HasMaxLength(500);
             lookup.Property(l => l.SourceUrl).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<WardrobePhotoEntity>(photo =>
+        {
+            photo.Property(p => p.Sha256).HasMaxLength(64);
+            photo.Property(p => p.ImagePath).HasMaxLength(300);
+            photo.HasIndex(p => p.Sha256).IsUnique();
+        });
+
+        modelBuilder.Entity<StyleReviewEntity>(review =>
+        {
+            review.Property(r => r.ReferenceAccount).HasMaxLength(100);
+            review.Property(r => r.Model).HasMaxLength(100);
+            review.HasIndex(r => r.CreatedAtUtc);
         });
     }
 }
