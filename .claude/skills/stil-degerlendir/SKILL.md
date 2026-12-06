@@ -10,7 +10,7 @@ Talk to the user in Turkish.
 
 ## 1. Reference account
 
-If the user named an account ("dehatuzcu'ya göre"), use it. If not, list the choices and ask once, or go without one:
+If the user named an account ("<hesap>'a göre"), use it. If not, list the choices and ask once, or go without one:
 
 ```bash
 dotnet run --project tools/MyFashion.Cli -- accounts
