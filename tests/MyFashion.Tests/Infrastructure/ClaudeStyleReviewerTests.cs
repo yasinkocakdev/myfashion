@@ -147,6 +147,51 @@ public sealed class ClaudeStyleReviewerTests : IDisposable
         Assert.Empty(await store.ListReviewsAsync(ct));
     }
 
+    private static StyleReviewWorkflow Workflow(SqliteTestDatabase db, IWardrobeStore store) =>
+        new(store, new EmptyReader(), new EfPreferencesStore(db), BrandCatalog.Default, new ClaudeOptions(), TimeProvider.System,
+            (profile, ct) => BrandInsightsBuilder.BuildAsync(profile, BrandCatalog.Default, null, 0, ct));
+
+    [Fact]
+    public async Task A_review_written_in_claude_code_is_validated_and_saved_at_no_cost()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var db = new SqliteTestDatabase();
+        var store = new EfWardrobeStore(db, TimeProvider.System);
+        var workflow = Workflow(db, store);
+
+        var saved = await workflow.SaveAsync(null, Answer, StyleReviewWorkflow.ClaudeCodeModel, new ClaudeUsage(0, 0), ct);
+
+        Assert.Equal(0m, saved.EstimatedUsd);
+        var history = Assert.Single(await workflow.HistoryAsync(ct));
+        Assert.Equal(StyleReviewWorkflow.ClaudeCodeModel, history.Record.Model);
+        Assert.Equal("Siyah hoodie", Assert.Single(history.Review.Good).Title);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("""{ "good": [], "fix": [], "wardrobe": [], "shopping_list": [], "outfits": [], "since_last_time": [] }""")]
+    public async Task Invalid_or_empty_reviews_are_not_saved(string json)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var db = new SqliteTestDatabase();
+        var store = new EfWardrobeStore(db, TimeProvider.System);
+
+        await Assert.ThrowsAsync<AnalysisFailedException>(() => Workflow(db, store).SaveAsync(null, json, StyleReviewWorkflow.ClaudeCodeModel, new ClaudeUsage(0, 0), ct));
+
+        Assert.Empty(await store.ListReviewsAsync(ct));
+    }
+
+    [Fact]
+    public void Built_requests_say_which_photos_are_the_users_own()
+    {
+        var built = Create(new FakeSender(Answer)).BuildRequest(
+            new ReviewInput(OwnPhotos(3), "hesap", StyleProfileBuilder.Build("hesap", []), BrandInsights.Empty, ReferencePhotos(2), UserPreferences.Default, null));
+
+        Assert.Equal(3, built.OwnPhotoCount);
+        Assert.Equal(5, built.Request.Images.Count);
+        Assert.Contains("Never comment on anyone's body", built.Request.System, StringComparison.Ordinal);
+    }
+
     private sealed class FakeSender(string json) : IClaudeMessageSender
     {
         public List<ClaudeRequest> Requests { get; } = [];

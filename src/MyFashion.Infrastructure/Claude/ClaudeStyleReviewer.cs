@@ -25,6 +25,11 @@ public sealed record ReviewInput(
     UserPreferences Preferences,
     StyleReview? Previous);
 
+/// <param name="Request">What is sent to the reviewer.</param>
+/// <param name="OwnPhotoCount">How many of the request's images are the user's own (they come first).</param>
+/// <param name="Allowed">Brands the answer may name.</param>
+public sealed record ReviewRequest(ClaudeRequest Request, int OwnPhotoCount, BrandCatalog Allowed);
+
 /// <summary>The parsed review, the raw validated JSON (stored for history) and what it cost.</summary>
 public sealed record ReviewResult(StyleReview Review, string Json, ClaudeUsage Usage, string Model);
 
@@ -38,7 +43,7 @@ public interface IStyleReviewer
 /// <summary>Claude Opus looks at the user's own photos (and a few from the reference account) and acts as their stylist.</summary>
 public sealed class ClaudeStyleReviewer(IClaudeMessageSender sender, ClaudeOptions options, BrandCatalog catalog, string dataRoot) : IStyleReviewer
 {
-    internal const string SystemPrompt =
+    public const string SystemPrompt =
         """
         You are the user's personal stylist: their "eye" for clothes. They want to dress as well as people whose style they admire,
         without copying them. Look at the user's own outfit photos and give an honest, specific, kind review. No flattery.
@@ -61,6 +66,19 @@ public sealed class ClaudeStyleReviewer(IClaudeMessageSender sender, ClaudeOptio
 
     public async Task<ReviewResult> ReviewAsync(ReviewInput input, CancellationToken cancellationToken)
     {
+        var built = BuildRequest(input);
+        var reply = await sender.SendAsync(built.Request, cancellationToken).ConfigureAwait(false);
+        var review = StyleReviewParser.Parse(reply.Json, input.Preferences.Stores, built.Allowed);
+        return new ReviewResult(review, reply.Json, reply.Usage, reply.Model);
+    }
+
+    /// <summary>
+    /// Everything a reviewer needs: instructions, text, photos (own first, then reference) and the answer schema.
+    /// Used for the API call and for reviews done in Claude Code.
+    /// </summary>
+    /// <exception cref="AnalysisFailedException">The user has no photos yet.</exception>
+    public ReviewRequest BuildRequest(ReviewInput input)
+    {
         ArgumentNullException.ThrowIfNull(input);
         var own = input.OwnPhotos.Take(options.MaxOwnPhotos).Select(p => Resolve(p.ImagePath)).OfType<string>().Where(File.Exists).ToList();
         if (own.Count == 0)
@@ -82,12 +100,8 @@ public sealed class ClaudeStyleReviewer(IClaudeMessageSender sender, ClaudeOptio
             input.Preferences,
             input.Previous);
 
-        var reply = await sender.SendAsync(
-            new ClaudeRequest(SystemPrompt, text, [.. own.Concat(reference).Select(p => new ClaudeImage(p))], ClaudeSchema.Prepare(BuildSchema(allowed))),
-            cancellationToken).ConfigureAwait(false);
-
-        var review = StyleReviewParser.Parse(reply.Json, input.Preferences.Stores, new BrandCatalog(allowed));
-        return new ReviewResult(review, reply.Json, reply.Usage, reply.Model);
+        var request = new ClaudeRequest(SystemPrompt, text, [.. own.Concat(reference).Select(p => new ClaudeImage(p))], ClaudeSchema.Prepare(BuildSchema(allowed)));
+        return new ReviewRequest(request, own.Count, new BrandCatalog(allowed));
     }
 
     internal static JsonObject BuildSchema(IReadOnlyList<BrandEntry> allowed)
