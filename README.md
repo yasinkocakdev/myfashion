@@ -119,7 +119,7 @@ Uygulama `http://127.0.0.1:5080` adresinde açılır. Testleri çalıştırmak i
 
 Ne gider, ne kadar tutar?
 - Yalnızca sen düğmeye bastığında; değerlendirmede en fazla 12 kendi fotoğrafın ve referans hesaptan 6 fotoğraf, stil rehberinde en fazla 12 örnek fotoğraf. Fotoğraflar küçültülür ve konum gibi bilgiler silinir.
-- Değerlendirmede ayrıca **Gönder** onayı istenir. Stil rehberinde ikinci bir onay yoktur: kaç fotoğrafın gideceği düğmenin üstünde yazar.
+- Değerlendirmede ayrıca **Gönder** onayı istenir. Stil rehberinde ikinci bir onay yoktur: kaç fotoğrafın gideceği düğmenin yanında yazar.
 - Bir değerlendirmenin yaklaşık 5–10 cent tutması beklenir (tahmin). Kullanılan token sayısından hesaplanan tutar sonucun üstünde yazar.
 - Anahtar yoksa stil rehberi yerel modelle hazırlanır ve hiçbir şey dışarı gönderilmez.
 
