@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="bunit" />
+    <!-- bunit 2.15.2 brings 10.0.13, which has a known vulnerability (NU1903). Remove when bunit moves on. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
   </ItemGroup>
 
   <ItemGroup>
