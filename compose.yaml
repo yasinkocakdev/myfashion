@@ -20,6 +20,8 @@ services:
       - "127.0.0.1:5080:8080"
     environment:
       Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      # The app only talks to Ollama on this computer; this also accepts "ollama" and "host.docker.internal".
+      Ollama__AllowDockerHosts: "true"
       Ollama__VisionModel: ${OLLAMA_VISION_MODEL:-qwen3-vl:8b-instruct}
     volumes:
       - myfashion-data:/data

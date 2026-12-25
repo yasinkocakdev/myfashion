@@ -3,8 +3,14 @@ namespace MyFashion.Infrastructure.Ollama;
 /// <summary>Settings for the local Ollama server.</summary>
 public sealed record OllamaOptions
 {
-    /// <summary>Must be a loopback address: photos never leave this computer.</summary>
+    /// <summary>Must be a loopback address (or see <see cref="AllowDockerHosts"/>): photos never leave this computer.</summary>
     public Uri BaseUrl { get; init; } = new("http://127.0.0.1:11434");
+
+    /// <summary>
+    /// Set only by compose.yaml: also accept the two names that stay on this computer under Docker,
+    /// the compose service <c>ollama</c> and <c>host.docker.internal</c>.
+    /// </summary>
+    public bool AllowDockerHosts { get; init; }
 
     public string VisionModel { get; init; } = "qwen3-vl:8b";
 
