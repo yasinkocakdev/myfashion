@@ -47,7 +47,8 @@ public sealed class OllamaChatClient
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(options);
-        if (!options.BaseUrl.IsLoopback)
+        var dockerHost = options.AllowDockerHosts && options.BaseUrl.Host is "ollama" or "host.docker.internal";
+        if (!options.BaseUrl.IsLoopback && !dockerHost)
         {
             throw new ArgumentException("Ollama yalnızca bu bilgisayarda (localhost) çalışmalı; fotoğraflar dışarı gönderilmez.", nameof(options));
         }
