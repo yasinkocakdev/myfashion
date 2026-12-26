@@ -1,152 +1,96 @@
+<img src="docs/images/cover.png" alt="A sewn-in clothing label that says myfashion: outfit photos in, style profile out, 100% your own computer. Five fabric swatches next to it" width="100%">
+
 # myfashion
 
-Kıyafet fotoğraflarından **stil profili** çıkaran, bunu alışveriş listesi ve kombin önerilerine dönüştüren, kendi bilgisayarında çalışan bir C# uygulaması.
+[![CI](https://github.com/yasinkocakdev/myfashion/actions/workflows/ci.yml/badge.svg)](https://github.com/yasinkocakdev/myfashion/actions/workflows/ci.yml)
 
-> **Durum: Test sürümü.** Çalışıyor, deneyip [hata bildirebilirsin](#hata-bildirmek).
+A C# app that looks at outfit photos and turns them into a **style profile**, a shopping list and outfit ideas. The AI model runs on your own computer.
 
-## Hangi problemi çözüyor?
+> **Status: test version.** It works; if something breaks, [tell me](#report-a-bug). The interface is in Turkish. · [Türkçe README](README.tr.md)
 
-Beğendiğin bir tarzı (bir hesabın paylaşımlarını, kaydettiğin fotoğrafları) incelemek için yüzlerce fotoğrafa tek tek bakmak gerekir. myfashion bu fotoğrafları analiz eder ve şunları çıkarır:
+## What problem does it solve?
 
-- **Stil profili:** Renk paleti, en sık giyilen parçalar, görünen markalar, tekrar eden kombin formülleri.
-- **Alışveriş listesi:** Bu tarzı yakalamak için alınabilecek parçalar.
-- **Kombin önerileri.**
+To understand a style you like, you would have to look at hundreds of photos one by one. myfashion does that and gives you:
 
-## İlkeler
+- **A style profile:** color palette, most worn pieces, visible brands, repeating outfit formulas.
+- **A shopping list:** pieces that get you closer to that style.
+- **Outfit ideas** from those pieces.
 
-- **Lokal ve ücretsiz:** Analiz varsayılan olarak bilgisayarındaki bir yapay zekâ modeliyle (Ollama) yapılır. Claude anahtarı eklemediğin ve `/stil-degerlendir` kullanmadığın sürece fotoğrafların hiçbir yere gönderilmez.
-- **İsteğe bağlı yüksek kalite modu:** İstersen kendi API anahtarını girip stil rehberini ve kombin değerlendirmeni daha güçlü bir modele (Claude Opus) yaptırabilirsin. Fotoğraf taraması yine yerel modelde kalır.
-- **Sadece kıyafet:** Yüz tanıma, kimlik ya da konum bilgisi yok.
-- **Kurulumsuz:** Hedef, çift tıklayınca açılan bir program. Henüz yok: şimdilik Docker ya da .NET ile çalıştırılır.
+## Principles
 
-## Teknoloji
+- **Local and free.** Photos are analyzed by a model on your machine ([Ollama](https://ollama.com)). Your photos are not sent anywhere unless you add a Claude key or run the `/stil-degerlendir` command. Only brand names are looked up online (Wikidata); set `Brands:OnlineResearch` to `false` to turn that off.
+- **Better quality is a choice.** With your own API key, a stronger model (Claude Opus) can write the style guide and review your outfits. You see how many photos will be sent before you press the button.
+- **Clothes only.** No face recognition, no identity, no location.
+
+## Built with
 
 .NET 10 · C# 14 · Blazor · EF Core + SQLite · Ollama · xUnit · GitHub Actions
 
-## Yol haritası
+| Project | Job |
+|---|---|
+| `src/MyFashion.Core` | The rules: style statistics, brands, wardrobe. No database or web code |
+| `src/MyFashion.Infrastructure` | Database, Ollama, Claude, Instagram API, ffmpeg |
+| `src/MyFashion.Web` | The Blazor interface |
 
-Başta aylık bir plan vardı; sonra uygulama tek seferde yapıldı ([docs/tasarim.md](docs/tasarim.md), v3). İşaretler kodun bugünkü hâlini gösterir.
+## Run it
 
-- [x] Fikir ve tasarım ([docs/tasarim.md](docs/tasarim.md))
-- [x] 1. ay: Stil istatistiği (renkler, parçalar, markalar, kombin formülleri)
-- [ ] 1. ay: Elle yazılmış veriyle çalışan ayrı bir konsol uygulaması (yapılmadı; istatistik doğrudan web uygulamasında)
-- [x] 2. ay: Çekirdek kütüphane, modeller, testler
-- [x] 3. ay: Lokal yapay zekâyla gerçek fotoğraf analizi
-- [x] 4. ay: Web arayüzü ve rapor ekranı
-- [ ] 4. ay: Sürükle bırak ile fotoğraf ekleme (şimdilik klasör yolu ya da **Fotoğraf seç** düğmesi)
-- [x] 5. ay: Yüksek kalite modu (Claude Opus; testlerde gerçek API çağrılmaz) ve güvenlik denetimi ([docs/security-review.md](docs/security-review.md))
-- [ ] 6. ay: Windows ve macOS için indirilebilir sürüm
-
-Uygulama planı: [docs/superpowers/plans/2026-11-27-myfashion-mvp.md](docs/superpowers/plans/2026-11-27-myfashion-mvp.md)
-
-## Nasıl çalıştırılır?
-
-### Yol 1: Docker ile tek komut (önerilen)
-
-Gereken tek şey [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ya da Linux'ta Docker Engine + Compose).
+You only need [Docker](https://www.docker.com/products/docker-desktop/):
 
 ```bash
 git clone https://github.com/yasinkocakdev/myfashion.git
-```
-
-```bash
 cd myfashion
-```
-
-```bash
 docker compose up
 ```
 
-Sonra tarayıcıda **http://localhost:5080** adresini aç.
+Open **http://localhost:5080**. The first start downloads the vision model once (about 6 GB). The app is reachable only from your own computer.
 
-- İlk açılışta görsel model (yaklaşık 6 GB) bir kez indirilir. Hızlı bir bağlantıda 5–10 dakika sürer, sonraki açılışlarda beklemez.
-- Uygulama yalnızca bu bilgisayardan erişilebilir (`127.0.0.1`). Veriler Docker'ın `myfashion-data` biriminde kalır.
-- Durdurmak için `Ctrl+C`, arka planda çalıştırmak için `docker compose up -d`.
+<details>
+<summary><b>On a Mac: make it faster</b></summary>
 
-**macOS'te hız için:** Docker, Mac'in grafik işlemcisini kullanamadığı için model Docker içinde çok yavaş çalışır. Ollama'yı Mac'e kur ve uygulamayı ona bağla:
+Docker can't use the Mac's graphics chip, so the model is very slow inside it. Install Ollama on the Mac and connect the app to it:
 
 ```bash
 brew install ollama && brew services start ollama
-```
-
-```bash
 ollama pull qwen3-vl:8b-instruct
-```
-
-```bash
 OLLAMA_BASE_URL=http://host.docker.internal:11434 docker compose up app --no-deps
 ```
 
-### Yol 2: .NET ile (geliştirmek isteyenler için)
+</details>
 
-Gerekenler: [.NET 10 SDK](https://dotnet.microsoft.com/download), `ffmpeg` ve [Ollama](https://ollama.com).
+<details>
+<summary><b>With .NET, to change the code</b></summary>
+
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download), `ffmpeg` and [Ollama](https://ollama.com).
 
 ```bash
 brew install ffmpeg ollama && brew services start ollama
-```
-
-```bash
 ollama pull qwen3-vl:8b-instruct
-```
-
-```bash
 dotnet run --project src/MyFashion.Web -- --Ollama:VisionModel=qwen3-vl:8b-instruct
 ```
 
-Uygulama `http://127.0.0.1:5080` adresinde açılır. Testleri çalıştırmak için `dotnet test --solution MyFashion.slnx`.
+Tests: `dotnet test --solution MyFashion.slnx`
 
-### İlk analiz
+</details>
 
-1. Bir hesabın paylaşımlarının ekran görüntülerini ve öne çıkan hikâyelerin ekran kayıtlarını bir klasöre koy.
-   - Docker kullanıyorsan: `inbox/<hesap-adı>/` klasörüne koy, uygulamada klasör olarak `/inbox/<hesap-adı>` yaz.
-   - .NET ile çalıştırıyorsan: bilgisayarındaki klasörün tam yolunu yaz.
-2. Ana sayfada hesap adını ve klasörü girip **Analizi başlat**'a bas. İlerleme canlı görünür.
-3. Bitince hesap sayfasında stil profili, marka kartları ve kombin formülleri çıkar. Aynı sayfadaki **Stil rehberini oluştur** düğmesi alışveriş listesini ve kombinleri hazırlar.
+### Your first analysis
 
-İsteğe bağlı: Kendi İşletme/İçerik Üreticisi hesabın varsa post ve reels'leri Instagram'ın resmi API'siyle de çekebilirsin: [docs/instagram-api-kurulum.md](docs/instagram-api-kurulum.md).
+1. Put screenshots or screen recordings in a folder. With Docker: `inbox/<account-name>/`, and type `/inbox/<account-name>` in the app.
+2. Enter the account name and the folder on the home page and press **Analizi başlat** (start).
+3. The account page shows the profile, the brands and the outfit formulas. **Stil rehberini oluştur** adds the shopping list and the outfits.
 
-### Benim stilim ve Claude Opus (isteğe bağlı)
+The optional parts (your own wardrobe, Claude Opus and its cost, the Instagram API) and troubleshooting are in the [Turkish README](README.tr.md).
 
-**Benim stilim** sayfasına kendi kombin fotoğraflarını ekle. Yerel model dolabını çıkarır; bu adımda hiçbir şey internete gitmez.
+## Your data
 
-**Claude aboneliğin varsa (ücretsiz yol):** Claude Code'da bu projeyi aç ve `/stil-degerlendir` yaz; istersen "@hesapadı'na göre" diye beğendiğin bir referans hesabı ekle. Opus fotoğraflarına bakar, iyi gidenleri, düzeltilecekleri, dolabını, alınacakları ve kombinleri yazar; değerlendirme **Benim stilim** sayfasında geçmişiyle birlikte görünür. Ek ücret yok, aboneliğinin kullanım hakkından düşer. Okunan fotoğraflar sohbetin parçası olarak Anthropic'e gider. Bu yol için uygulamayı .NET ile çalıştırman gerekir (Yol 2): komut, Docker biriminin içindeki verilere ulaşamaz.
+- Photos, the database and results stay in a data folder outside this repository.
+- API keys are entered in the app's settings and saved encrypted. A test turns the build red if a key ever lands in a settings file.
+- The security review and its known remaining risks: [docs/security-review.md](docs/security-review.md) (Turkish).
 
-**Ücretli API anahtarın varsa:** değerlendirmeyi ve stil rehberini doğrudan uygulamanın içinden de Claude Opus 5.5 ile yaptırabilirsin:
+## Not done yet
 
-1. https://console.anthropic.com/settings/keys adresinden bir API anahtarı al. Kullanım ücretlidir ve Claude aboneliğinden ayrıdır.
-2. Uygulamada **Ayarlar → Claude (Opus) bağlantısı** bölümüne yapıştır ve **Kaydet ve test et**'e bas.
-3. **Benim stilim** sayfasında istersen bir referans hesap seç ve **Opus ile değerlendir**'e bas. Gönder demeden önce kaç fotoğrafın Anthropic'e gideceği yazar.
+- A download you can open with a double click, for Windows and macOS.
+- Adding photos by drag and drop.
 
-Ne gider, ne kadar tutar?
-- Yalnızca sen düğmeye bastığında; değerlendirmede en fazla 12 kendi fotoğrafın ve referans hesaptan 6 fotoğraf, stil rehberinde en fazla 12 örnek fotoğraf. Fotoğraflar küçültülür ve konum gibi bilgiler silinir.
-- Değerlendirmede ayrıca **Gönder** onayı istenir. Stil rehberinde ikinci bir onay yoktur: kaç fotoğrafın gideceği düğmenin yanında yazar.
-- Bir değerlendirmenin yaklaşık 5–10 cent tutması beklenir (tahmin). Kullanılan token sayısından hesaplanan tutar sonucun üstünde yazar.
-- Anahtar yoksa stil rehberi yerel modelle hazırlanır ve hiçbir şey dışarı gönderilmez.
+## Report a bug
 
-### Sorun giderme
-
-| Belirti | Çözüm |
-|---|---|
-| "Ollama çalışmıyor" uyarısı | Docker'da `ollama-pull` bitene kadar bekle. Mac'te `brew services start ollama`. |
-| Analiz çok yavaş | Mac'te Docker yerine Mac'e kurulu Ollama kullan (yukarıda). İlk görsel modeli belleğe yüklediği için hep daha uzun sürer. |
-| "Hiç dosya işlenmedi" | Klasör yolu yanlış ya da klasör boş. Docker'da yol `/inbox/...` ile başlamalı. |
-| 5080 portu dolu | `compose.yaml` içindeki `127.0.0.1:5080:8080` satırında soldaki sayıyı değiştir. |
-
-## Yapılandırma ve gizli bilgiler
-
-- Ayarların hepsi `src/MyFashion.Web/appsettings.json` dosyasındadır ve hiçbiri gizli değildir. Her ayar ortam değişkeniyle değiştirilebilir. Sık kullanılanlar, sahte değerlerle, [.env.example](.env.example) dosyasında yazar.
-  - `dotnet run` `.env` dosyasını **okumaz**; değişkeni terminalde ver. Örnek: `MyFashion__DataRoot=/tam/yol dotnet run --project src/MyFashion.Web -- --Ollama:VisionModel=qwen3-vl:8b-instruct`
-  - Docker Compose `.env` dosyasından yalnızca `OLLAMA_BASE_URL` ve `OLLAMA_VISION_MODEL` değerlerini alır. `.env` git'e girmez.
-- **Gizli bilgiler repoya hiç girmez.** Instagram erişim anahtarı ve Claude API anahtarı uygulamanın Ayarlar sayfasından girilir ve veri klasöründe şifrelenmiş olarak saklanır (`secrets/instagram.dat`, `secrets/claude.dat`; yalnızca senin kullanıcın okuyabilir).
-- Fotoğraflar, veritabanı ve analiz çıktıları da repo dışında, veri klasöründe durur. Varsayılan konum macOS'te `~/Library/Application Support/MyFashion`.
-- Bir test (`SettingsFilesTests`), ayar dosyalarına yanlışlıkla bir anahtar ya da şifre yazılırsa build'i kırmızıya çevirir.
-
-## Hata bildirmek
-
-Bir şey çalışmazsa [yeni bir issue aç](https://github.com/yasinkocakdev/myfashion/issues/new/choose) ve **Hata bildir** formunu doldur. Form; ne olduğunu, nasıl tekrar edileceğini ve uygulamayı nasıl çalıştırdığını sorar.
-Ekran görüntüsü ya da log paylaşırken erişim anahtarlarını ve başkalarının fotoğraflarını gizle.
-Güvenlik açığı bulduysan issue açma, [SECURITY.md](SECURITY.md)'deki gizli bildirim yolunu kullan.
-
-## Ne öğrendim?
-
-Projedeki önemli kararların notları [LEARNING.md](LEARNING.md) dosyasında. Aylık öğrenme notları henüz yazılmadı.
+[Open an issue](https://github.com/yasinkocakdev/myfashion/issues/new/choose). Hide access keys and other people's photos in screenshots and logs. For a security problem, use the private way in [SECURITY.md](SECURITY.md).
