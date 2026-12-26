@@ -124,6 +124,21 @@ public sealed class OllamaVisionAnalyzerTests : IDisposable
         Assert.Equal($"qwen3-vl:8b (v{OllamaVisionAnalyzer.AnalysisVersion})", analyzer.ModelName);
     }
 
+    [Theory]
+    [InlineData("http://ollama:11434", true, true)]
+    [InlineData("http://host.docker.internal:11434", true, true)]
+    [InlineData("http://ollama:11434", false, false)]
+    [InlineData("http://example.com:11434", true, false)]
+    [InlineData("http://192.168.1.20:11434", true, false)]
+    public void Docker_compose_hosts_are_accepted_only_when_compose_asks_for_them(string url, bool allowDockerHosts, bool accepted)
+    {
+        var options = new OllamaOptions { BaseUrl = new Uri(url), AllowDockerHosts = allowDockerHosts };
+
+        var error = Record.Exception(() => new OllamaChatClient(new HttpClient(), options));
+
+        Assert.Equal(accepted, error is null);
+    }
+
     [Fact]
     public void Remote_ollama_address_is_rejected()
     {

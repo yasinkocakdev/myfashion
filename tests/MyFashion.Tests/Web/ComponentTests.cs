@@ -116,7 +116,7 @@ public sealed class ComponentTests : BunitContext
             .Add(x => x.Model, "claude-opus-5-5")
             .Add(x => x.EstimatedUsd, 0.0612m));
 
-        foreach (var heading in new[] { "Geçen sefere göre", "İyi gidenler", "Düzeltilecekler", "Dolabın", "Al ve kombinle" })
+        foreach (var heading in new[] { "Geçen sefere göre", "İyi gidenler", "Düzeltilecekler", "Dolabın", "Al ve kombinle", "Kombin önerileri" })
         {
             Assert.Contains(heading, cut.Markup, StringComparison.Ordinal);
         }

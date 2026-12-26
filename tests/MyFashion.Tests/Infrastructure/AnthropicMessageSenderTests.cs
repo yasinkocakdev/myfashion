@@ -68,6 +68,8 @@ public sealed class AnthropicMessageSenderTests : IDisposable
         Assert.Contains(AnthropicMessageSender.ServerSideFallbackBeta, beta, StringComparison.Ordinal);
         Assert.Null(body["thinking"]);
         Assert.Null(body["temperature"]);
+        Assert.Null(body["top_p"]);
+        Assert.Null(body["top_k"]);
         var content = body["messages"]![0]!["content"]!.AsArray();
         Assert.Equal(3, content.Count);
         Assert.Equal("base64", (string?)content[0]!["source"]!["type"]);

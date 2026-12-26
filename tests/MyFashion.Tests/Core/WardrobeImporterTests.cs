@@ -100,6 +100,7 @@ public sealed class WardrobeImporterTests : IDisposable
         var piece = Assert.Single(WardrobeItems.From(photos));
         Assert.Equal("hoodie", piece.Type);
         Assert.Equal(GarmentCategory.Top, piece.Category);
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, "incoming")));
     }
 
     [Fact]

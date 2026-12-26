@@ -68,8 +68,12 @@ public sealed class ClaudeRecommendationGeneratorTests : IDisposable
         var images = Images(2);
         var profile = StyleProfileBuilder.Build("hesap", images);
 
-        var result = await Create(new FakeSender(Answer), images).GenerateAsync(profile, await Brands(profile), UserPreferences.Default, TestContext.Current.CancellationToken);
+        var sender = new FakeSender(Answer);
 
+        var result = await Create(sender, images).GenerateAsync(profile, await Brands(profile), UserPreferences.Default, TestContext.Current.CancellationToken);
+
+        var brand = Assert.Single(sender.Requests).Schema["properties"]!["shopping_list"]!["items"]!["properties"]!["brand"]!;
+        Assert.Contains("Stüssy", brand["enum"]!.AsArray().Select(b => (string?)b));
         Assert.Equal(["Siyahı ana renk yap."], result.StyleRules);
         Assert.Equal("Stüssy", Assert.Single(result.ShoppingList).Brand);
         Assert.Equal("claude-opus-5-5", result.GeneratedBy);
