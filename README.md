@@ -1,4 +1,4 @@
-<img src="docs/images/cover.png" alt="myfashion: outfit photos in, style profile out, on your own computer" width="100%">
+<img src="docs/images/cover.png" alt="A sewn-in clothing label that says myfashion: outfit photos in, style profile out, 100% your own computer. Five fabric swatches next to it" width="100%">
 
 # myfashion
 
